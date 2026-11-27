@@ -1,6 +1,7 @@
 import clickupLogo from "../../assets/icons/clickup-svgrepo-com.svg";
 import slackLogo from "../../assets/icons/slack-svgrepo-com.svg";
 import trelloLogo from "../../assets/icons/trello-color-svgrepo-com.svg";
+import webhookLogo from "../../assets/icons/webhook.svg";
 import type { IntegrationCreate, IntegrationType } from "./api";
 
 export type ProviderKind = "notifier" | "tracker";
@@ -26,7 +27,10 @@ export interface Provider {
   kind: ProviderKind;
   /** Brand color behind the initial when there's no logo asset. */
   color: string;
+  /** A bundled logo. Preferred over `domain` when both are set. */
   logo?: string;
+  /** The provider's site, whose icon is shown when there is no bundled logo (TDR-0242). */
+  domain?: string;
   blurb: string;
   /** What a tracker files tickets into, e.g. "list" or "repository". */
   destinationNoun?: string;
@@ -68,6 +72,7 @@ export const PROVIDERS: Provider[] = [
     name: "Discord",
     kind: "notifier",
     color: "#5865F2",
+    domain: "discord.com",
     blurb: "Post new comments, replies and status changes to a channel.",
     fields: [
       { name: "webhook_url", label: "Channel webhook URL", type: "url", placeholder: "https://discord.com/api/webhooks/..." },
@@ -85,6 +90,7 @@ export const PROVIDERS: Provider[] = [
     name: "Microsoft Teams",
     kind: "notifier",
     color: "#5059C9",
+    domain: "teams.microsoft.com",
     blurb: "Post comment cards to a Teams channel through a Workflows webhook.",
     fields: [
       { name: "webhook_url", label: "Workflow webhook URL", type: "url", placeholder: "https://...logic.azure.com/workflows/..." },
@@ -104,6 +110,7 @@ export const PROVIDERS: Provider[] = [
     name: "Webhook",
     kind: "notifier",
     color: "#2F3437",
+    logo: webhookLogo,
     blurb: "Signed JSON events for Zapier, Make, n8n or your own endpoint.",
     fields: [
       { name: "url", label: "HTTPS endpoint", type: "url", placeholder: "https://hooks.zapier.com/hooks/catch/..." },
@@ -134,6 +141,7 @@ export const PROVIDERS: Provider[] = [
     name: "Jira",
     kind: "tracker",
     color: "#0052CC",
+    domain: "jira.atlassian.com",
     blurb: "File comments as Jira issues, with the screenshot attached.",
     destinationNoun: "project",
     oauth: true,
@@ -160,6 +168,7 @@ export const PROVIDERS: Provider[] = [
     name: "Linear",
     kind: "tracker",
     color: "#5E6AD2",
+    domain: "linear.app",
     blurb: "File comments as Linear issues, with the screenshot embedded.",
     destinationNoun: "team",
     fields: [{ name: "api_key", label: "Personal API key", type: "password", placeholder: "lin_api_..." }],
@@ -176,6 +185,7 @@ export const PROVIDERS: Provider[] = [
     name: "GitHub",
     kind: "tracker",
     color: "#24292F",
+    domain: "github.com",
     blurb: "File comments as GitHub issues, linked back to the pin in Backline.",
     destinationNoun: "repository",
     fields: [{ name: "token", label: "Personal access token", type: "password", placeholder: "github_pat_..." }],
@@ -193,6 +203,7 @@ export const PROVIDERS: Provider[] = [
     name: "GitLab",
     kind: "tracker",
     color: "#FC6D26",
+    domain: "gitlab.com",
     blurb: "File comments as GitLab issues on gitlab.com or your own instance.",
     destinationNoun: "project",
     fields: [
@@ -217,6 +228,7 @@ export const PROVIDERS: Provider[] = [
     name: "Asana",
     kind: "tracker",
     color: "#F06A6A",
+    domain: "asana.com",
     blurb: "File comments as Asana tasks, with the screenshot attached.",
     destinationNoun: "project",
     oauth: true,
