@@ -18,6 +18,7 @@ import { listMembers } from "../workspaces/api";
 import type { WorkspaceOut } from "../workspaces/api";
 import { ProjectAccessFields } from "./access/ProjectAccessFields";
 import * as api from "./api";
+import { detectEnvironment, nameFromUrl } from "./project-defaults";
 import { reviewLinkUrl, useReviewDomain } from "../workspaces/review-url";
 import { getSubscription } from "../billing/api";
 
@@ -83,23 +84,10 @@ function SettingStatusRow({ description, label, status }: {
   );
 }
 
-function detectEnvironment(value: string): "live" | "staging" {
-  return /(^|[./-])(staging|stage|dev|preview|test|localhost)([./:-]|$)|vercel\.app|netlify\.app|webflow\.io/i.test(value) ? "staging" : "live";
-}
-
-/** The project name suggested from a review address, if it reads as one. */
-function nameFromUrl(value: string): string {
-  const input = value.trim();
-  if (!input) return "";
-  try { return new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`).hostname.replace(/^www\./, ""); } catch { return ""; }
-}
-
-export function ProjectForm({ workspace, project, initialType, initialUrl, initialClientId, onClose }: {
+export function ProjectForm({ workspace, project, initialType, initialClientId, onClose }: {
   workspace: WorkspaceOut;
   project?: api.ProjectOut;
   initialType?: ProjectKind;
-  /** Prefills the review address, for a project started from the setup list. */
-  initialUrl?: string;
   /** Preselects the client, for "New project" started from that client's row. */
   initialClientId?: string;
   onClose: () => void;
@@ -119,8 +107,8 @@ export function ProjectForm({ workspace, project, initialType, initialUrl, initi
   const [device, setDevice] = useState("");
   const [platform, setPlatform] = useState("");
   const [typeChosen, setTypeChosen] = useState(Boolean(project || preset));
-  const [name, setName] = useState(project?.name ?? nameFromUrl(initialUrl ?? ""));
-  const [url, setUrl] = useState(project?.start_url ?? project?.target_origin ?? initialUrl ?? "");
+  const [name, setName] = useState(project?.name ?? "");
+  const [url, setUrl] = useState(project?.start_url ?? project?.target_origin ?? "");
   const [client, setClient] = useState(project?.client_id ?? initialClientId ?? "");
   const [environment, setEnvironment] = useState<"live" | "staging">(project?.environment ?? "live");
   const [environmentEdited, setEnvironmentEdited] = useState(Boolean(project));

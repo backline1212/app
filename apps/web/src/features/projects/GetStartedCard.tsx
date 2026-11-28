@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { projectCan } from "../../lib/project-roles";
 import { LAUNCH_PROJECT_KINDS, type LaunchProjectKind } from "../../lib/launch-project-types";
@@ -16,8 +16,8 @@ import type { WorkspaceOut } from "../workspaces/api";
 import { reviewLinkUrl, useReviewDomain } from "../workspaces/review-url";
 import { InviteDialog } from "../workspaces/team/InviteDialog";
 import type * as api from "./api";
+import { useQuickProject } from "./useQuickProject";
 
-export type SetupProjectKind = LaunchProjectKind;
 const KIND_LABELS: Record<LaunchProjectKind, string> = { website: "Website", image: "Images", pdf: "PDF" };
 const TOOLS = (["slack", "jira", "github"] as const).flatMap((type) => PROVIDER_BY_TYPE.get(type) ?? []);
 
@@ -44,14 +44,12 @@ export function GetStartedCard({
   projects,
   stats,
   memberCount,
-  onNewProject,
   onShare,
 }: {
   workspace: WorkspaceOut;
   projects: api.ProjectOut[] | undefined;
   stats: Map<string, { total: number }>;
   memberCount: number | undefined;
-  onNewProject: (kind: SetupProjectKind, url: string) => void;
   onShare: (project: api.ProjectOut) => void;
 }) {
   const key = (name: string) => `backline:get-started-${name}:${workspace.id}`;
@@ -59,6 +57,8 @@ export function GetStartedCard({
   const [folded, setFolded] = useState(() => readFlag(key("folded")));
   // null: the next step is open; -1: the person closed every row.
   const [picked, setPicked] = useState<number | null>(null);
+  // Held here so closing a row does not lose a project that is being created.
+  const quick = useQuickProject(workspace.id);
   const integrations = useQuery({ queryKey: qk.integrations(workspace.id), queryFn: () => integrationsApi.listIntegrations(workspace.id) });
 
   const ready = Boolean(projects) && memberCount !== undefined;
@@ -91,7 +91,9 @@ export function GetStartedCard({
   function dismiss() { setDismissed(true); writeFlag(key("dismissed"), true); }
 
   const firstOpen = required.find((i) => !done[i]) ?? 3;
-  const open = picked ?? firstOpen;
+  // A saved project ticks the first step, so that row is held open while its files
+  // upload or after they fail, and the progress and retry stay in view.
+  const open = picked ?? (quick.pending || quick.error ? 0 : firstOpen);
 
   const steps = [
     { title: "Add a project for a client", note: "Website, images or PDF", detail: "A website address, images or a PDF." },
@@ -144,7 +146,7 @@ export function GetStartedCard({
                 {isOpen && (
                   <div className="bl-setup-detail">
                     <p>{step.detail}</p>
-                    {i === 0 && <ProjectStep project={firstReal} workspaceSlug={workspace.slug} onNewProject={onNewProject} />}
+                    {i === 0 && <ProjectStep project={firstReal} workspaceSlug={workspace.slug} quick={quick} />}
                     {i === 1 && <FeedbackStep workspaceId={workspace.id} project={firstReal} received={done[1]} onShare={onShare} onFirstStep={() => setPicked(0)} />}
                     {i === 2 && <InviteStep workspace={workspace} memberCount={memberCount!} />}
                     {i === 3 && <ConnectStep workspace={workspace} connected={integrations.data ?? []} />}
@@ -163,29 +165,49 @@ function Result({ children }: { children: ReactNode }) {
   return <p className="bl-setup-result"><span className="bl-setup-ring" data-status="done" aria-hidden="true" /><span>{children}</span></p>;
 }
 
-function ProjectStep({ project, workspaceSlug, onNewProject }: {
+function ProjectStep({ project, workspaceSlug, quick }: {
   project: api.ProjectOut | undefined;
   workspaceSlug: string;
-  onNewProject: (kind: SetupProjectKind, url: string) => void;
+  quick: ReturnType<typeof useQuickProject>;
 }) {
-  const [kind, setKind] = useState<SetupProjectKind>("website");
+  const [kind, setKind] = useState<LaunchProjectKind>("website");
   const [url, setUrl] = useState("");
+  const picker = useRef<HTMLInputElement>(null);
   const needsUrl = kind === "website";
-  if (project) return <Result><Link className="bl-text-link" to={`/w/${workspaceSlug}/p/${project.id}`}>{project.name}</Link> is ready for review.</Result>;
-  // The New project dialog does the rest (client, access, files), with this filled in.
+  const upgrade = planLimitUpgrade(quick.error);
+  if (!quick.pending && quick.unfinished) {
+    return (
+      <>
+        <p className="bl-error" role="alert">{quick.unfinished.name} was created, but its files did not all upload. {quick.error?.message}</p>
+        <div className="bl-setup-form">
+          <button type="button" className="bl-button" onClick={quick.retry}>Retry upload</button>
+          <Link className="bl-text-link" to={`/w/${workspaceSlug}/p/${quick.unfinished.id}`}>Open project</Link>
+        </div>
+      </>
+    );
+  }
+  if (!quick.pending && project) return <Result><Link className="bl-text-link" to={`/w/${workspaceSlug}/p/${project.id}`}>{project.name}</Link> is ready for review.</Result>;
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!needsUrl || url.trim()) onNewProject(kind, needsUrl ? url.trim() : "");
+    if (kind !== "website") picker.current?.click();
+    else if (url.trim()) quick.create({ kind, url });
   }
   return (
     <>
       <div className="bl-setup-kinds" role="group" aria-label="What are you reviewing?">
-        {LAUNCH_PROJECT_KINDS.map((id) => <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>{KIND_LABELS[id]}</button>)}
+        {LAUNCH_PROJECT_KINDS.map((id) => <button key={id} type="button" aria-pressed={kind === id} disabled={quick.pending} onClick={() => setKind(id)}>{KIND_LABELS[id]}</button>)}
       </div>
       <form className="bl-setup-form" onSubmit={submit}>
-        {needsUrl && <input className="bl-input" type="text" inputMode="url" aria-label="Website address" placeholder="client-site.com" value={url} onChange={(event) => setUrl(event.target.value)} />}
-        <button type="submit" className="bl-button" disabled={needsUrl && !url.trim()}>{needsUrl ? "Create project" : "Choose files"}</button>
+        {needsUrl && <input className="bl-input" type="text" inputMode="url" aria-label="Website address" placeholder="client-site.com" value={url} disabled={quick.pending} onChange={(event) => setUrl(event.target.value)} />}
+        <button type="submit" className="bl-button" disabled={quick.pending || (needsUrl && !url.trim())}>{quick.pending ? "Creating…" : needsUrl ? "Create project" : "Choose files"}</button>
+        <input ref={picker} type="file" hidden multiple={kind === "image"} accept={kind === "pdf" ? "application/pdf" : "image/png,image/jpeg,image/webp,image/gif"} onChange={(event) => {
+          const files = Array.from(event.target.files ?? []);
+          // Cleared so that picking the same files again is noticed.
+          event.target.value = "";
+          if (kind !== "website" && files.length) quick.create({ kind, files });
+        }} />
       </form>
+      {!quick.pending && quick.error && <p className="bl-error" role="alert">{quick.error.message}{upgrade && <> <Link to={`/w/${workspaceSlug}/billing?upgrade=${upgrade}`}>See plans</Link></>}</p>}
     </>
   );
 }

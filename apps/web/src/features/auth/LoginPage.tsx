@@ -248,7 +248,7 @@ function SignInPage() {
       return;
     }
     if (!acknowledgedPrivacy) {
-      setError("Review the privacy notice to create an account.");
+      setError("Agree to the Privacy Notice to create an account.");
       return;
     }
     if (!beginAuth()) return;
@@ -472,10 +472,7 @@ function SignInPage() {
                       placeholder="Your password"
                     />
                     {capsOn && (
-                      <span className="lg-caps" aria-hidden="true">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 3l7 7h-4v8h-6v-8H5z"/></svg>
-                        CAPS LOCK
-                      </span>
+                      <span className="lg-caps" title="Caps Lock is on" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4l7 7h-4v5H9v-5H5zM9 20h6"/></svg></span>
                     )}
                     <button
                       type="button"
@@ -576,10 +573,7 @@ function SignInPage() {
                       placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
                     />
                     {capsOn && (
-                      <span className="lg-caps" aria-hidden="true">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 3l7 7h-4v8h-6v-8H5z"/></svg>
-                        CAPS LOCK
-                      </span>
+                      <span className="lg-caps" title="Caps Lock is on" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4l7 7h-4v5H9v-5H5zM9 20h6"/></svg></span>
                     )}
                     <button
                       type="button"
@@ -605,7 +599,7 @@ function SignInPage() {
                     checked={acknowledgedPrivacy}
                     onChange={(event) => setAcknowledgedPrivacy(event.target.checked)}
                   />
-                  <span>I have read the <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a>.</span>
+                  <span>I agree to the processing of my personal data as described in the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Notice</a>.</span>
                 </label>
                 {error && (
                   <p id={errorId} role="alert" className="lg-err">
@@ -774,10 +768,7 @@ function SignInPage() {
                       placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
                     />
                     {capsOn && (
-                      <span className="lg-caps" aria-hidden="true">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 3l7 7h-4v8h-6v-8H5z"/></svg>
-                        CAPS LOCK
-                      </span>
+                      <span className="lg-caps" title="Caps Lock is on" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4l7 7h-4v5H9v-5H5zM9 20h6"/></svg></span>
                     )}
                     <button
                       type="button"

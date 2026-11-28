@@ -134,8 +134,6 @@ export function ProjectsPage() {
   const archived = params.get("archived") === "true", search = params.get("search") ?? "", type = params.get("type") ?? "all", view = params.get("display") ?? "cards", sort = params.get("sort") ?? "activity";
   useDocumentTitle([workspace.name, archived ? "Archived Projects" : "Projects"]);
   const [createType, setCreateType] = useState<ProjectKind | null>(null);
-  // Set when the setup list starts a project with an address already typed.
-  const [createUrl, setCreateUrl] = useState("");
   // Get started is for whoever sets the workspace up: owners and admins.
   const canCreateProject = workspace.role === "owner" || workspace.role === "admin";
   const [share, setShare] = useState<api.ProjectOut | null>(null);
@@ -244,7 +242,8 @@ export function ProjectsPage() {
 
   function newProjectTile(className = "bl-new-card") {
     // A tab for a type that comes later only exists for projects made before launch.
-    if (archived || search || health !== "all" || (type !== "all" && !isLaunchProjectKind(String(type)))) return null;
+    // Only an empty type tab offers it: next to real projects the header button is enough.
+    if (visible.length > 0 || archived || search || health !== "all" || (type !== "all" && !isLaunchProjectKind(String(type)))) return null;
     return <button className={className} onClick={() => setCreateType(type in TYPE_LABELS ? type as ProjectKind : "website")}><span className="bl-new-card-plus"><PlusIcon /></span><strong>{type === "image" ? "Upload images to review" : type === "pdf" ? "Upload a PDF to review" : type === "mobile" ? "Upload app screens to review" : type === "webapp" ? "Add a web app to review" : "Add a website to review"}</strong><small>{type === "image" ? "Pin feedback directly to campaign and product artwork." : type === "pdf" ? "Collect precise comments across every page of a document." : type === "mobile" ? "Screens from a TestFlight, APK or device build, grouped by build." : type === "webapp" ? "Steps to reproduce and console errors come with every comment." : "Paste a URL and send your client a review link."}</small></button>;
   }
 
@@ -288,7 +287,6 @@ export function ProjectsPage() {
           projects={projects.data}
           stats={stats}
           memberCount={members.data?.length}
-          onNewProject={(kind, url) => { setCreateUrl(url); setCreateType(kind); }}
           onShare={setShare}
         />
       )}
@@ -302,10 +300,6 @@ export function ProjectsPage() {
           workspaceId={workspace.id}
           workspaceSlug={workspace.slug}
           openCount={openThreads}
-          // With no live project there's nowhere to file a ticket yet, so offer the step that comes first.
-          emptyAction={(projects.data ?? []).some((p) => !p.archived_at && !p.is_sample)
-            ? <button type="button" className="bl-quiet" onClick={() => setShowNewTicket(true)}><PlusIcon /> New ticket</button>
-            : canCreateProject && <button type="button" className="bl-quiet" onClick={() => setCreateType("website")}><PlusIcon /> Add your first project</button>}
         />
       )}
 
@@ -395,7 +389,7 @@ export function ProjectsPage() {
       </>
       </>}
     </main>
-    {createType && <ProjectForm workspace={workspace} initialType={createType} initialUrl={createUrl || undefined} onClose={() => { setCreateType(null); setCreateUrl(""); }} />}{edit && <ProjectForm workspace={workspace} project={edit} onClose={() => setEdit(null)} />}
+    {createType && <ProjectForm workspace={workspace} initialType={createType} onClose={() => setCreateType(null)} />}{edit && <ProjectForm workspace={workspace} project={edit} onClose={() => setEdit(null)} />}
     {duplicating && <DuplicateProjectDialog project={duplicating} workspaceSlug={workspace.slug} onClose={() => setDuplicating(null)} />}
     {share && <ShareProjectModal project={share} workspaceId={workspace.id} workspaceSlug={workspace.slug} workspaceName={workspace.name} onClose={() => setShare(null)} />}
     {managePages && <ProjectPagesModal project={managePages} activePageId={null} onOpenPage={(pageId) => navigate(`/w/${workspace.slug}/p/${managePages.id}${pageId ? `?page=${encodeURIComponent(pageId)}` : ""}`)} onClose={() => setManagePages(null)} />}

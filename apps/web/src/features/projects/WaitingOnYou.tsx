@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { nameInitials } from "../../lib/initials";
 import { pastelColor } from "../../lib/pastel-color";
@@ -20,9 +19,10 @@ function byUrgency(a: Ticket, b: Ticket) {
 
 /**
  * design/index.html's .attention: the three most urgent threads owed a reply, together
- * with client feedback nobody has picked up (TDR-0208).
+ * with client feedback nobody has picked up (TDR-0208). With nothing waiting, the section
+ * is left out altogether (TDR-0246).
  */
-export function WaitingOnYou({ workspaceId, workspaceSlug, openCount, emptyAction }: { workspaceId: string; workspaceSlug: string; openCount: number; emptyAction: ReactNode }) {
+export function WaitingOnYou({ workspaceId, workspaceSlug, openCount }: { workspaceId: string; workspaceSlug: string; openCount: number }) {
   const request = (view: "reply" | "new") => new URLSearchParams({ view, sort: "urgent", limit: String(SHOWN) });
   const attention = useQuery({ queryKey: qk.ticketsAttention(workspaceId), queryFn: () => listTickets(workspaceId, request("reply")) });
   const fresh = useQuery({ queryKey: qk.ticketsNewFromClients(workspaceId), queryFn: () => listTickets(workspaceId, request("new")) });
@@ -32,9 +32,10 @@ export function WaitingOnYou({ workspaceId, workspaceSlug, openCount, emptyActio
   const items = [...merged.values()].sort(byUrgency).slice(0, SHOWN);
   const base = `/w/${workspaceSlug}`;
 
+  const failed = attention.isError || fresh.isError;
+  if (!failed && items.length === 0) return null;
+
   return (
-    // Same footprint with threads or the empty state, so clearing the last one doesn't
-    // shift the tabs and grid below it.
     <section className="bl-attention">
       <header>
         <h2>
@@ -43,11 +44,9 @@ export function WaitingOnYou({ workspaceId, workspaceSlug, openCount, emptyActio
         </h2>
         {openCount > 0 && <Link to={`${base}/tickets?open=1`}>See all {openCount} open thread{openCount === 1 ? "" : "s"} →</Link>}
       </header>
-      {attention.isLoading || fresh.isLoading ? (
-        <div className="bl-attention-empty" aria-hidden="true"><div className="bl-skeleton" style={{ height: 12, width: 240, borderRadius: 3 }} /></div>
-      ) : attention.isError || fresh.isError ? (
+      {failed ? (
         <p role="alert">Could not load items waiting on you. <button onClick={() => { void attention.refetch(); void fresh.refetch(); }}>Retry</button></p>
-      ) : items.length > 0 ? (
+      ) : (
         <ul className="bl-wait-list">
           {items.map((t) => {
             const author = t.author_name || "Someone";
@@ -73,11 +72,6 @@ export function WaitingOnYou({ workspaceId, workspaceSlug, openCount, emptyActio
             );
           })}
         </ul>
-      ) : (
-        <div className="bl-attention-empty">
-          <p>Client feedback that needs an owner, and threads waiting on your reply, show up here.</p>
-          {emptyAction}
-        </div>
       )}
     </section>
   );

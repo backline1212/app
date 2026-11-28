@@ -24,12 +24,26 @@ ticket page header, and a quiet setup list on the dashboard in place of the Get 
   filters or "new project" card. An owner or admin also gets the setup list; others see
   "No projects yet".
 
+### No empty boxes beside real work
+
+- "Waiting on you" is left out when nothing is waiting. New tickets start from the ticket pages.
+- The dashed "add" tile shows only on an empty project type tab, not beside existing projects.
+- Sign-up asks for agreement to personal data processing, linking the Privacy Notice. There is no
+  Terms of Service page yet, and the wording has not had a legal review.
+- The Caps Lock warning is an icon only.
+- A project created from the setup list with files gets its card cover straight away (TDR-0198).
+
 ### Setup list
 
 - Four rows: add a project, get feedback, invite a teammate, connect a tool (optional, not
   counted). Each row opens in place.
-- It reuses the existing flows: the New project dialog (with the typed address filled in), the
-  review link and Share dialog, the invite API and Invite dialog, and the integration connect form.
+- The first row creates the project in place, with no dialog: from the typed address, or from
+  files as soon as they are picked. The name comes from the domain or the first file name, with no
+  client and workspace access as editor. The address check still picks how clients open a website.
+  Client, name and other details are changed later in the project's settings and Share dialog.
+  Other "New project" buttons still open the dialog.
+- The other rows reuse the existing flows: the review link and Share dialog, the invite API and
+  Invite dialog, and the integration connect form.
 - "Copy review link" copies an active link to the clipboard. With no active link the row offers
   "Create review link", which opens Share.
 - "Hide setup" folds the list to one line. Dismiss appears only once the three counted steps are
