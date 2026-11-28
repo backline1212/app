@@ -5458,7 +5458,9 @@ database migration, or production deployment is claimed.
 - Local app with a temporary database, real sites in Edge: a project saved as
   `minutecreative.com` (redirects to www) opened in the preview; a comment pin stayed within
   1% of the clicked spot after reload and at phone width there and on python.org; both
-  stored screenshots showed the page, posting took 1 to 4 seconds.
+  stored screenshots showed the page. Posting straight after opening the composer took 1
+  second on python.org and about 7 on minutecreative.com (a picture wait of 5 seconds; 1.5
+  lost its logo on one run).
 - Controlled page: private blocks (including in a shadow root), a frame, typed text and a
   password did not appear in the picture.
 - Widget typecheck, lint and build; extension typecheck; backend ruff and mypy (proxy).

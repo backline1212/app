@@ -67,7 +67,9 @@ export async function renderPage(background: string): Promise<Blob | null> {
     scale: 1,
     backgroundColor: background,
     // Longest wait for any one picture or font.
-    timeout: 1500,
+    timeout: 5000,
+    // The page has usually loaded them already; take the browser's copy.
+    fetch: { requestInit: { cache: "force-cache" } },
     style: { transform: `translate(${-startX}px, ${-startY}px)`, transformOrigin: "top left" },
     filter: keep,
     onCloneEachNode: (node) => {
