@@ -22,6 +22,7 @@ import { LockIcon, PlusIcon } from "../../components/icons";
 import { CheckCircleIcon } from "./panel/icons";
 import { projectCan, roleLabel } from "../../lib/project-roles";
 import { redactReviewUrl } from "../../lib/review-page-path";
+import { isLaunchProjectKind } from "../../lib/launch-project-types";
 import { EmptyArt } from "../../components/illustrations";
 import { GetStartedCard } from "./GetStartedCard";
 import { WaitingOnYou } from "./WaitingOnYou";
@@ -242,7 +243,8 @@ export function ProjectsPage() {
   }
 
   function newProjectTile(className = "bl-new-card") {
-    if (archived || search || health !== "all") return null;
+    // A tab for a type that comes later only exists for projects made before launch.
+    if (archived || search || health !== "all" || (type !== "all" && !isLaunchProjectKind(String(type)))) return null;
     return <button className={className} onClick={() => setCreateType(type in TYPE_LABELS ? type as ProjectKind : "website")}><span className="bl-new-card-plus"><PlusIcon /></span><strong>{type === "image" ? "Upload images to review" : type === "pdf" ? "Upload a PDF to review" : type === "mobile" ? "Upload app screens to review" : type === "webapp" ? "Add a web app to review" : "Add a website to review"}</strong><small>{type === "image" ? "Pin feedback directly to campaign and product artwork." : type === "pdf" ? "Collect precise comments across every page of a document." : type === "mobile" ? "Screens from a TestFlight, APK or device build, grouped by build." : type === "webapp" ? "Steps to reproduce and console errors come with every comment." : "Paste a URL and send your client a review link."}</small></button>;
   }
 
@@ -308,7 +310,7 @@ export function ProjectsPage() {
       )}
 
       {!noProjects && <>
-      <div className="bl-tabs" aria-label="Project types">{[['all', 'All projects'], ['website', 'Website'], ['webapp', 'Web App'], ['mobile', 'Mobile App'], ['image', 'Images'], ['pdf', 'PDF']].map(([key, label]) => <button key={key} aria-pressed={type === key} onClick={() => filter("type", key)}>{label}<span className="bl-count">{(projects.data ?? []).filter((p) => Boolean(p.archived_at) === archived && (key === "all" || projectKind(p) === key)).length}</span></button>)}</div>
+      <div className="bl-tabs" aria-label="Project types">{[['all', 'All projects'], ['website', 'Website'], ['webapp', 'Web App'], ['mobile', 'Mobile App'], ['image', 'Images'], ['pdf', 'PDF']].filter(([key]) => key === "all" || isLaunchProjectKind(key) || (projects.data ?? []).some((p) => projectKind(p) === key)).map(([key, label]) => <button key={key} aria-pressed={type === key} onClick={() => filter("type", key)}>{label}<span className="bl-count">{(projects.data ?? []).filter((p) => Boolean(p.archived_at) === archived && (key === "all" || projectKind(p) === key)).length}</span></button>)}</div>
 
       <>
 

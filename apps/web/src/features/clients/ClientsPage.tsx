@@ -8,7 +8,7 @@ import { nameInitials } from "../../lib/initials";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { useToast } from "../../components/Toast";
 import { PlusIcon } from "../../components/icons";
-import { EmptyArt } from "../../components/illustrations";
+import { ClientsArt } from "../../components/illustrations";
 import { invalidateProjectMutation, qk } from "../../lib/query-keys";
 import { ApiError } from "../../lib/api-client";
 import { useDocumentTitle } from "../../lib/use-document-title";
@@ -120,8 +120,8 @@ export function ClientsPage() {
           </ul>
         </>
       ) : (
-        <div className="bl-empty">
-          <EmptyArt kind="clients" />
+        <div className="bl-allclear">
+          <ClientsArt />
           <h2>Your next client starts here</h2>
           <p>Add a client, then connect their review projects.</p>
         </div>

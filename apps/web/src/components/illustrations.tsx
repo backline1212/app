@@ -236,6 +236,46 @@ export function AllClearArt() {
   );
 }
 
+/** No clients yet: two client cards, a message and a pin to add one. Decorative only. */
+export function ClientsArt() {
+  return (
+    <svg className="bl-allclear-art" viewBox="0 0 360 220" aria-hidden="true" focusable="false">
+      <ellipse cx="180" cy="114" rx="160" ry="92" className="ea-bg" />
+      <ellipse cx="170" cy="200" rx="104" ry="5" className="ea-shadow" />
+      <g className="ea-float ea-late">
+        <rect x="96" y="30" width="168" height="62" rx="12" className="ea-card" />
+        <circle cx="124" cy="61" r="14" className="ea-col" />
+        <rect x="148" y="50" width="70" height="7" rx="3.5" className="ea-line" />
+        <rect x="148" y="65" width="46" height="5" rx="2.5" className="ea-col" />
+      </g>
+      <g className="ea-float">
+        <rect x="62" y="78" width="188" height="104" rx="12" className="ea-card" />
+        <circle cx="92" cy="108" r="15" className="ea-mint" />
+        <circle cx="92" cy="103.5" r="5" className="ea-ink" />
+        <path d="M83 117a9 8 0 0 1 18 0z" className="ea-ink" />
+        <rect x="118" y="97" width="86" height="8" rx="4" className="ea-ink" />
+        <rect x="118" y="113" width="58" height="5" rx="2.5" className="ea-line" />
+        {[78, 134, 190].map((x) => <rect key={x} x={x} y="136" width="44" height="30" rx="5" className="ea-col" />)}
+        <rect x="85" y="143" width="22" height="4" rx="2" className="ea-line" />
+        <rect x="141" y="143" width="28" height="4" rx="2" className="ea-line" />
+        <rect x="197" y="143" width="18" height="4" rx="2" className="ea-line" />
+      </g>
+      <g className="ea-float ea-late">
+        <path d="M242 112h54a14 14 0 0 1 14 14v16a14 14 0 0 1-14 14h-6v15l-18-15h-30a14 14 0 0 1-14-14v-16a14 14 0 0 1 14-14Z" className="ea-ink" />
+        {[250, 269, 288].map((x, i) => <circle key={x} cx={x} cy="134" r="4.5" className="ea-mint ea-blink" style={{ animationDelay: `${i * 0.18}s` }} />)}
+      </g>
+      <g transform="translate(262 42) scale(2)">
+        <g className="ea-drop">
+          <path d={PIN} className="ea-pin ea-pin-mint" />
+          <path d="M9 -13.5v9M4.5 -9h9" className="ea-tick" />
+        </g>
+      </g>
+      <circle cx="36" cy="112" r="4" className="ea-mint ea-twinkle" />
+      <circle cx="326" cy="92" r="3.5" className="ea-dot ea-twinkle ea-late" />
+    </svg>
+  );
+}
+
 /** 404: a comment pin that lost its page, hovering over an empty browser window. */
 export function LostPinArt() {
   return (

@@ -5415,3 +5415,10 @@ database migration, or production deployment is claimed.
 - web lint, typecheck and build; backend ruff and mypy.
 - Not verified: the script without `--keep-files` (stored file removal), and the empty workspace
   view for a member who cannot create projects.
+
+# 2026-11-28: Launch project types, Clients picture (TDR-0247)
+
+- web lint, typecheck, build.
+- Browser (local test API and web, Edge): setup row and New project dialog offer Website, Images and
+  PDF; new Clients picture in light and dark; no page errors. 4 of 4.
+- Not verified: tabs for existing web app and mobile projects.

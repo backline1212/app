@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { projectCan } from "../../lib/project-roles";
+import { LAUNCH_PROJECT_KINDS, type LaunchProjectKind } from "../../lib/launch-project-types";
 import { qk } from "../../lib/query-keys";
 import { planLimitUpgrade, type PaidPlanId } from "../billing/api";
 import * as integrationsApi from "../integrations/api";
@@ -16,14 +17,8 @@ import { reviewLinkUrl, useReviewDomain } from "../workspaces/review-url";
 import { InviteDialog } from "../workspaces/team/InviteDialog";
 import type * as api from "./api";
 
-export type SetupProjectKind = "website" | "webapp" | "mobile" | "image" | "pdf";
-const KINDS: { id: SetupProjectKind; label: string }[] = [
-  { id: "website", label: "Website" },
-  { id: "webapp", label: "Web app" },
-  { id: "mobile", label: "App screens" },
-  { id: "image", label: "Images" },
-  { id: "pdf", label: "PDF" },
-];
+export type SetupProjectKind = LaunchProjectKind;
+const KIND_LABELS: Record<LaunchProjectKind, string> = { website: "Website", image: "Images", pdf: "PDF" };
 const TOOLS = (["slack", "jira", "github"] as const).flatMap((type) => PROVIDER_BY_TYPE.get(type) ?? []);
 
 // Interface preferences only, kept in this browser. Blocked storage means defaults.
@@ -99,7 +94,7 @@ export function GetStartedCard({
   const open = picked ?? firstOpen;
 
   const steps = [
-    { title: "Add a project for a client", note: "Website, images, app screens or PDF", detail: "A website address, images, app screens or a PDF." },
+    { title: "Add a project for a client", note: "Website, images or PDF", detail: "A website address, images or a PDF." },
     { title: "Get your first feedback", note: "Client comments without an account", detail: "Send the review link. Your client comments without an account." },
     { title: "Invite a teammate", note: "Assign and reply together", detail: "Assign feedback and reply together." },
     { title: "Connect Slack, Jira or GitHub", note: "Posts new feedback there", detail: "New feedback posts where your team already works.", optional: true },
@@ -175,7 +170,7 @@ function ProjectStep({ project, workspaceSlug, onNewProject }: {
 }) {
   const [kind, setKind] = useState<SetupProjectKind>("website");
   const [url, setUrl] = useState("");
-  const needsUrl = kind === "website" || kind === "webapp";
+  const needsUrl = kind === "website";
   if (project) return <Result><Link className="bl-text-link" to={`/w/${workspaceSlug}/p/${project.id}`}>{project.name}</Link> is ready for review.</Result>;
   // The New project dialog does the rest (client, access, files), with this filled in.
   function submit(event: FormEvent) {
@@ -185,7 +180,7 @@ function ProjectStep({ project, workspaceSlug, onNewProject }: {
   return (
     <>
       <div className="bl-setup-kinds" role="group" aria-label="What are you reviewing?">
-        {KINDS.map((item) => <button key={item.id} type="button" aria-pressed={kind === item.id} onClick={() => setKind(item.id)}>{item.label}</button>)}
+        {LAUNCH_PROJECT_KINDS.map((id) => <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>{KIND_LABELS[id]}</button>)}
       </div>
       <form className="bl-setup-form" onSubmit={submit}>
         {needsUrl && <input className="bl-input" type="text" inputMode="url" aria-label="Website address" placeholder="client-site.com" value={url} onChange={(event) => setUrl(event.target.value)} />}

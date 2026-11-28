@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Dialog } from "../../components/Dialog";
+import { isLaunchProjectKind } from "../../lib/launch-project-types";
 import { ApiError } from "../../lib/api-client";
 import { type ProjectRole, type ProjectVisibility, roleLabel } from "../../lib/project-roles";
 import { invalidateProjectMutation, qk } from "../../lib/query-keys";
@@ -110,13 +111,14 @@ export function ProjectForm({ workspace, project, initialType, initialUrl, initi
   const [phase, setPhase] = useState<"type" | "details" | "saving" | "retry" | "complete">(project ? "details" : "type");
   const submitting = useRef(false);
   const close = () => { if (!submitting.current) onClose(); };
-  const [kind, setKind] = useState<ProjectKind>(project?.variant ?? project?.project_type ?? initialType ?? "website");
+  const preset = isLaunchProjectKind(initialType) ? initialType : undefined;
+  const [kind, setKind] = useState<ProjectKind>(project?.variant ?? project?.project_type ?? preset ?? "website");
   const type: ProjectType = kind === "webapp" ? "website" : kind === "mobile" ? "image" : kind;
   const variant = kind === "webapp" || kind === "mobile" ? kind : null;
   const [buildLabel, setBuildLabel] = useState("");
   const [device, setDevice] = useState("");
   const [platform, setPlatform] = useState("");
-  const [typeChosen, setTypeChosen] = useState(Boolean(project || initialType));
+  const [typeChosen, setTypeChosen] = useState(Boolean(project || preset));
   const [name, setName] = useState(project?.name ?? nameFromUrl(initialUrl ?? ""));
   const [url, setUrl] = useState(project?.start_url ?? project?.target_origin ?? initialUrl ?? "");
   const [client, setClient] = useState(project?.client_id ?? initialClientId ?? "");
@@ -350,7 +352,7 @@ export function ProjectForm({ workspace, project, initialType, initialUrl, initi
         {atProjectLimit && projectUsage && <p className="bl-inline-warning bl-plan-full" role="status">{subscription.data?.plan_name ?? "Your plan"} includes {projectUsage.projects_limit} active projects and they're all in use. Archive one or <Link to={`/w/${workspace.slug}/billing`} onClick={onClose}>upgrade your plan</Link> to add another.</p>}
         <div className="bl-project-type-body">
           <div className="bl-project-type-grid primary" role="radiogroup" aria-label="Project type">
-            {PROJECT_TYPES.map((item) => (
+            {PROJECT_TYPES.filter((item) => isLaunchProjectKind(item.id)).map((item) => (
               <button key={item.id} type="button" role="radio" aria-checked={typeChosen && kind === item.id} disabled={atProjectLimit} className="bl-project-type-card" onClick={() => { if (kind !== item.id) { setFiles([]); setFileError(""); } setKind(item.id); setTypeChosen(true); }}><span className="bl-type-icon"><TypeIcon type={item.id} /></span><span><strong>{item.label}</strong><small>{item.description}</small></span></button>
             ))}
           </div>
