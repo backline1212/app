@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { useCallback } from "react";
 import { useSearchParamsUpdater } from "../../../../lib/use-search-params-updater";
 import type { CommentStatus } from "../../../board/api";
+import type { CommentGrouping } from "./lanes";
 import type { LayerFilter, SortOrder } from "./types";
 
 export function useCommentFilters() {
@@ -24,8 +25,7 @@ export function useCommentFilters() {
   const activeBrowsers = searchParams.getAll("browsers");
   const activeAssignees = searchParams.getAll("assignees");
 
-  const displayMode = (searchParams.get("display") as "comfortable" | "compact") || "comfortable";
-  const groupBy = (searchParams.get("groupBy") as "none" | "page") || "none";
+  const groupBy: CommentGrouping = searchParams.get("groupBy") === "page" ? "page" : "status";
   const openThreadId = searchParams.get("thread") || null;
 
   const updateParam = useCallback((key: string, value: string | null) => {
@@ -68,7 +68,7 @@ export function useCommentFilters() {
   );
 
   // Every filter back to its default in one URL update - the list's "No comments match"
-  // state offers this; the sort, display and grouping choices are left as they were.
+  // state offers this; the sort and grouping choices are left as they were.
   const clearFilters = useCallback(() => {
     updateSearchParams((next) => {
       for (const key of ["status", "hideResolved", "layer", "currentPageOnly", "lostPins", "tags", "deviceTypes", "browsers", "assignees"]) {
@@ -99,10 +99,8 @@ export function useCommentFilters() {
     setActiveBrowsers: (browsers: string[] | ((prev: string[]) => string[])) => updateArrayParam("browsers", browsers),
     activeAssignees,
     setActiveAssignees: (assignees: string[] | ((prev: string[]) => string[])) => updateArrayParam("assignees", assignees),
-    displayMode,
-    setDisplayMode: (mode: "comfortable" | "compact") => updateParam("display", mode === "comfortable" ? null : mode),
     groupBy,
-    setGroupBy: (group: "none" | "page") => updateParam("groupBy", group === "none" ? null : group),
+    setGroupBy: (group: CommentGrouping) => updateParam("groupBy", group === "status" ? null : group),
     openThreadId,
     setOpenThreadId,
   };

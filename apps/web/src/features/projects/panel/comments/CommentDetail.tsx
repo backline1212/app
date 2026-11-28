@@ -75,6 +75,8 @@ export interface CommentDetailProps {
   members: MemberOut[];
   pages: PageOut[];
   onBack: () => void;
+  /** Where this comment sits in the list, and how to step to its neighbours. */
+  nav?: { position: string; onPrev?: () => void; onNext?: () => void };
   onShowOnPage: (commentId: string) => void;
   /** Website comments: pick a new element for the pin in the canvas (TDR-0186). */
   onMovePin?: (commentId: string) => void;
@@ -353,6 +355,7 @@ export function CommentDetail({
   members,
   pages,
   onBack,
+  nav,
   onShowOnPage,
   onMovePin,
 }: CommentDetailProps) {
@@ -611,6 +614,17 @@ export function CommentDetail({
           <BackIcon />
           All comments
         </button>
+        {nav && (
+          <span className="bl-cd-nav">
+            <button type="button" onClick={nav.onPrev} disabled={!nav.onPrev} aria-label="Previous comment" title="Previous comment">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+            </button>
+            <span>{nav.position}</span>
+            <button type="button" onClick={nav.onNext} disabled={!nav.onNext} aria-label="Next comment" title="Next comment">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          </span>
+        )}
         <span className="bl-cd-badges">
           <button
             type="button"

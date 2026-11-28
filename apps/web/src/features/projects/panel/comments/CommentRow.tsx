@@ -1,5 +1,4 @@
-import { Avatar, LayerBadge, RecoveryBadge } from "@backline/ui";
-import { ShotImage } from "../../../../components/ShotImage";
+import { Avatar } from "@backline/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useProjectRole } from "../../use-project";
 import { useEffect, useRef, useState } from "react";
@@ -18,21 +17,29 @@ import { ticketRef } from "../../../../lib/ticket-ref";
 import { timeAgo } from "../../../../lib/time";
 import { isClosed } from "../../../../lib/workflow";
 import type { MemberOut } from "../../../workspaces/api";
-import { MonitorIcon } from "../icons";
-import { PRIORITY_META, STATUS_META, STATUS_ORDER, commentDeviceType, dueMeta } from "./types";
+import { PRIORITY_META, STATUS_META, STATUS_ORDER, dueMeta } from "./types";
 
 export interface CommentRowProps {
   comment: CommentOut;
   projectId: string;
   replyCount: number;
   members: MemberOut[];
+  /** What the second line starts with: the page when grouped by status, the status
+   * when grouped by page. */
+  context: string;
   onNavigate: (commentId: string) => void;
-  onOpenThread: (commentId: string) => void;
   selected?: boolean;
-  /** The list's "Compact" display: the text clamped to two lines, no screenshot or
-   * attachment row, tighter spacing. */
-  compact?: boolean;
 }
+
+// The one step a ticket row offers: the next status in the usual order.
+const NEXT_STEP: Record<CommentStatus, { to: CommentStatus; label: string }> = {
+  todo: { to: "in_progress", label: "Start" },
+  in_progress: { to: "in_review", label: "Review" },
+  in_review: { to: "resolved", label: "Resolve" },
+  blocked: { to: "in_progress", label: "Unblock" },
+  resolved: { to: "todo", label: "Reopen" },
+  wont_fix: { to: "todo", label: "Reopen" },
+};
 
 function memberName(members: MemberOut[], userId: string): string {
   const member = members.find((m) => m.user_id === userId);
@@ -44,10 +51,9 @@ export function CommentRow({
   projectId,
   replyCount,
   members,
+  context,
   onNavigate,
-  onOpenThread,
   selected = false,
-  compact = false,
 }: CommentRowProps) {
   const [showMenu, setShowMenu] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -106,12 +112,11 @@ export function CommentRow({
   // A comment selected from its pin in the canvas (not from this list) can be scrolled
   // out of view in the drawer - bring it in. "nearest" is a no-op when the row is
   // already visible, which a row that was just clicked here always is.
-  const rowRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (selected) rowRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selected]);
 
-  const meta = STATUS_META[comment.status];
   const priority = comment.priority ? PRIORITY_META[comment.priority] : null;
   const due = dueMeta(comment.due_at, isClosed(comment.status));
   const assigneeIds = comment.assignee_ids?.length
@@ -119,83 +124,68 @@ export function CommentRow({
     : comment.assignee_id
       ? [comment.assignee_id]
       : [];
-  const deviceType = commentDeviceType(comment);
   const orphaned = comment.recovery_status !== "ok";
-  const resolved = comment.status === "resolved";
+  const step = NEXT_STEP[comment.status];
+  const facts = [
+    context,
+    comment.author_name,
+    timeAgo(comment.created_at),
+    replyCount > 0 ? `${replyCount} ${replyCount === 1 ? "reply" : "replies"}` : null,
+    comment.layer === "team" ? "Team only" : null,
+    orphaned ? "Pin lost" : null,
+  ].filter(Boolean).join(" · ");
 
   return (
-    <div
+    <li
       ref={rowRef}
-      onClick={() => onNavigate(comment.id)}
-      role="button"
-      tabIndex={0}
-      aria-current={selected ? "true" : undefined}
-      aria-label={`${ticketRef(comment)} by ${comment.author_name}: ${comment.body.slice(0, 80)}`}
-      onKeyDown={(event) => {
-        // Only the row's own key presses: Enter/Space on a button inside it (resolve,
-        // the options menu - portaled, but still a React child of this row) belong to
-        // that button, and preventing them here stopped those buttons working from the
-        // keyboard at all.
-        if (event.target !== event.currentTarget) return;
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onNavigate(comment.id);
-        }
-      }}
-      title={
-        orphaned
-          ? "This comment's position on the page could not be confirmed after a page change"
-          : "Open this comment"
-      }
-      className={`bl-comment-row ${selected ? "is-selected" : ""} ${orphaned ? "bl-comment-orphaned" : ""} ${compact ? "is-compact" : ""} ${isClosed(comment.status) ? "is-closed" : ""}`}
+      className={`bl-cm-row${selected ? " is-selected" : ""}${isClosed(comment.status) ? " is-closed" : ""}`}
     >
-      <div className="bl-comment-head">
-        <span className="bl-comment-badge" title={meta.label}>
-          {ticketRef(comment)}
+      <button
+        type="button"
+        className="bl-cm-open"
+        onClick={() => onNavigate(comment.id)}
+        aria-current={selected ? "true" : undefined}
+        aria-label={`${ticketRef(comment)} by ${comment.author_name}: ${comment.body.slice(0, 80)}`}
+        title={orphaned ? "This comment's position on the page could not be confirmed after a page change" : "Open this comment"}
+      >
+        <span className="bl-tk-prio" style={{ background: priority?.color ?? "var(--line)" }} title={priority ? `${priority.label} priority` : "No priority"} />
+        <span className="bl-tid">{ticketRef(comment)}</span>
+        <span className="bl-cm-main">
+          <span className="bl-cm-title">{renderWithMentions(comment.body)}</span>
+          <span className="bl-cm-facts">
+            {facts}
+            {due && <span className={`bl-due ${due.tone}`}> · {due.text}</span>}
+          </span>
         </span>
-        <Avatar name={comment.author_name} size={compact ? 20 : 24} />
-        <div className="bl-comment-person">
-          <span className="bl-comment-who">{comment.author_name}</span>
-          <span className="bl-comment-when">{timeAgo(comment.created_at)}</span>
-        </div>
-        <div className="bl-comment-actions">
-          {deviceType && (
-            <span style={{ color: "var(--ink-4)" }} title={`Captured on ${deviceType}`}>
-              <MonitorIcon width={13} height={13} />
-            </span>
-          )}
+        {assigneeIds.length > 0 && (
+          <span className="bl-cm-faces" title={`Assigned to ${assigneeIds.map((id) => memberName(members, id)).join(", ")}`}>
+            {assigneeIds.slice(0, 3).map((id) => (
+              <Avatar key={id} name={memberName(members, id)} size={20} />
+            ))}
+          </span>
+        )}
+      </button>
+      {/* Moving a thread is triage: editors and managers only. */}
+      {canEdit && (
+        <span className="bl-cm-actions">
           <button
             type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              statusMutation.mutate(resolved ? "todo" : "resolved");
-            }}
-            disabled={statusMutation.isPending || !canEdit}
-            aria-pressed={resolved}
-            aria-label={!canEdit ? (resolved ? "Resolved" : "Not resolved") : resolved ? "Reopen this comment" : "Mark as resolved"}
-            title={!canEdit ? (resolved ? "Resolved" : "Editors and managers resolve comments") : resolved ? "Resolved — click to reopen" : "Mark as resolved"}
-            className={`bl-comment-resolve ${resolved ? "is-resolved" : ""}`}
+            className="bl-cm-step"
+            disabled={statusMutation.isPending}
+            onClick={() => statusMutation.mutate(step.to)}
+            title={`Move to ${STATUS_META[step.to].label}`}
           >
-            <svg viewBox="0 0 16 16" width="10" height="10" fill="none" aria-hidden="true">
-              <path
-                d="M3 8.5 6.5 12 13 4"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            {step.label}
           </button>
-          {canEdit && <div className="bl-comment-popover-anchor" ref={menuRef} onClick={(event) => event.stopPropagation()}>
+          <span className="bl-comment-popover-anchor" ref={menuRef}>
             <button
               ref={triggerRef}
               type="button"
               onClick={() => setShowMenu((prev) => !prev)}
-              aria-label="Comment options"
+              aria-label={`Options for ${ticketRef(comment)}`}
               aria-haspopup="menu"
               aria-expanded={showMenu}
-              className="bl-icon"
-              style={{ width: 24, height: 24, fontSize: 14 }}
+              className="bl-cm-more"
             >
               <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
                 <circle cx="3" cy="8" r="1.3" />
@@ -252,100 +242,11 @@ export function CommentRow({
               </div>,
               document.body
             )}
-          </div>}
-        </div>
-      </div>
-
-      <p className="bl-comment-body">{renderWithMentions(comment.body)}</p>
-
-      {!compact && (comment.screenshot_url ? (
-        <a
-          href={comment.screenshot_url}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(event) => event.stopPropagation()}
-          className="bl-comment-shot-link"
-        >
-          <ShotImage src={comment.screenshot_url} alt="Captured review context" className="bl-comment-shot" />
-        </a>
-      ) : comment.capture_status === "failed" ? (
-        <span className="bl-comment-shot-failed">Screenshot capture failed</span>
-      ) : null)}
-
-      {!compact && comment.attachments.length > 0 && (
-        <div className="bl-chip-row">
-          {comment.attachments.map((attachment) => (
-            <a
-              key={attachment.url}
-              href={attachment.url}
-              target="_blank"
-              rel="noreferrer"
-              onClick={(event) => event.stopPropagation()}
-              className="bl-chip"
-              title={attachment.filename}
-            >
-              {attachment.content_type.startsWith("video/") ? "▶ " : attachment.content_type.startsWith("audio/") ? "♪ " : ""}{attachment.filename}
-            </a>
-          ))}
-        </div>
+          </span>
+        </span>
       )}
 
-      <div className="bl-comment-foot">
-        <span className="bl-status-pill">
-          <span className="bl-status-dot" style={{ background: meta.color }} />
-          {meta.label}
-        </span>
-        {priority && (
-          <span className="bl-status-pill" title="Priority">
-            <span className="bl-status-dot" style={{ background: priority.color }} />
-            {priority.label}
-          </span>
-        )}
-        {due && (
-          <span className={`bl-due-chip ${due.tone === "late" ? "is-late" : due.tone === "soon" ? "is-soon" : ""}`}>
-            {due.text}
-          </span>
-        )}
-        <LayerBadge layer={comment.layer} />
-        {orphaned && <RecoveryBadge status={comment.recovery_status} />}
-        {!compact &&
-          comment.tags?.map((tag) => (
-            <span key={tag} className="bl-chip">
-              {tag}
-            </span>
-          ))}
-        {assigneeIds.length > 0 && (
-          <span
-            className="flex items-center"
-            title={`Assigned to ${assigneeIds.map((id) => memberName(members, id)).join(", ")}`}
-          >
-            {assigneeIds.slice(0, 3).map((id, index) => (
-              <span key={id} style={{ marginLeft: index === 0 ? 0 : -6, display: "flex" }}>
-                <Avatar name={memberName(members, id)} size={20} />
-              </span>
-            ))}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpenThread(comment.id);
-          }}
-          className="bl-comment-reply-count"
-          title={replyCount > 0 ? `${replyCount} ${replyCount === 1 ? "reply" : "replies"} — open the thread` : "Reply"}
-        >
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M21 11.5a8.4 8.4 0 01-9 8.4L3 21l1.1-8.9A8.4 8.4 0 1121 11.5z" />
-          </svg>
-          {replyCount > 0 ? replyCount : "Reply"}
-        </button>
-      </div>
-
       {confirmDelete && createPortal(
-        // Portaled out of the row's DOM, but React still bubbles its events through the
-        // row: stop them here, or a click in the dialog opens this comment underneath.
-        <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
           <ConfirmDialog
             title={`Delete ${ticketRef(comment)}?`}
             message={
@@ -358,10 +259,9 @@ export function CommentRow({
             pending={deleteThreadMutation.isPending}
             onConfirm={() => deleteThreadMutation.mutate()}
             onCancel={() => setConfirmDelete(false)}
-          />
-        </div>,
+          />,
         document.body,
       )}
-    </div>
+    </li>
   );
 }

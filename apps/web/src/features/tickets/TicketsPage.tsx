@@ -3,7 +3,6 @@ import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { STATUS_COLORS, STATUS_LABELS } from "../../lib/workflow";
 import { PlusIcon } from "../../components/icons";
-import { EmptyArt } from "../../components/illustrations";
 import { useAuth } from "../auth/AuthContext";
 import type { WorkspaceOut } from "../workspaces/api";
 import type * as api from "./api";
@@ -14,6 +13,7 @@ import { TicketTable } from "./components/TicketTable";
 import { TicketToolbar } from "./components/TicketToolbar";
 import { NewTicket } from "./components/NewTicket";
 import { TicketDetail } from "./components/TicketDetail";
+import { TicketsEmpty } from "./components/TicketsEmpty";
 import { DeleteTicketDialog } from "./components/DeleteTicket";
 import { BulkBar, BulkResultNote, type BulkResult } from "./components/BulkBar";
 import { useTickets } from "./use-tickets";
@@ -181,18 +181,20 @@ export function TicketsPage() {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
         Back to projects
       </Link>
-      <header className="bl-head">
+      <header className="bl-tk-pagehead">
         <div>
-          <h1>{mine ? "Assigned to me" : "All tickets"}</h1>
+          <h1>
+            {mine ? "Assigned to me" : "All tickets"}
+            {query.data && <span className="bl-tk-total" title={`${query.data.total} of ${dashboard.data?.tickets ?? query.data.total} tickets`}>{query.data.total}</span>}
+          </h1>
           <p>
             {mine
-              ? "Only tickets assigned to you. Open All tickets to see what everyone else is carrying."
-              : "Every comment across every project, plus anything the team raises directly. Filter by person to see one teammate’s work."}
+              ? <>Tickets assigned to you.{dashboard.data && <> <b>{dashboard.data.tickets} in the workspace</b></>}</>
+              : "Every comment across every project, plus anything the team raises directly."}
+            {overdueCount !== undefined && (
+              <>{mine && dashboard.data ? ", " : " "}{overdueCount > 0 ? <span className="bl-tk-late">{overdueCount} overdue</span> : mine && dashboard.data ? "none overdue" : "None overdue"}.</>
+            )}
           </p>
-          <div className="bl-tickets-summary">
-            {query.data?.total ?? "—"} OF {dashboard.data?.tickets ?? "—"} TICKETS
-            {overdueCount !== undefined && <> · {overdueCount > 0 ? <span>{overdueCount} OVERDUE</span> : "NONE OVERDUE"}</>}
-          </div>
           {/* design/index.html .tfil-chip: what is narrowing the list, each one removable. */}
           {activeFilters.length > 0 && (
             <div className="bl-tfil-chips">
@@ -308,37 +310,28 @@ export function TicketsPage() {
       )}
 
       {query.data?.total === 0 && (
-        <div className="bl-empty">
-          <EmptyArt kind={narrowed ? "search" : "tickets"} />
-          <h2>{narrowed ? "Nothing here" : view !== "all" ? "All clear" : "No tickets yet"}</h2>
-          <p>
-            {narrowed
-              ? "No tickets match these filters. Clear them, or raise a new team ticket that isn't tied to a comment yet."
-              : view !== "all"
-                ? emptyTab[view]
-                : "Reviewers' comments land here as tickets. You can also raise one for your team directly."}
-          </p>
-          <div className="bl-chip-row" style={{ justifyContent: "center", marginTop: 12 }}>
-            {(narrowed || view !== "all") && (
-              <button
-                className="bl-quiet"
-                onClick={() => {
-                  // Filters first; once none are left, the tab itself is what's narrowing.
-                  const next = new URLSearchParams();
-                  next.set("view", narrowed ? view : "all");
-                  if (narrowed && mine && view !== "mine") next.set("mine", "1");
-                  next.set("display", display);
-                  setParams(next);
-                }}
-              >
-                {narrowed ? "Clear filters" : "Show everyone's tickets"}
-              </button>
-            )}
-            <button className="bl-button" disabled={!canCreate} title={canCreate ? "Create a team ticket" : "Needs editor access on an active project"} onClick={() => setShowCreate(true)}>
-              New ticket
-            </button>
-          </div>
-        </div>
+        <TicketsEmpty
+          slug={workspace.slug}
+          narrowed={narrowed}
+          title={narrowed ? "Nothing here" : view !== "all" ? "All clear" : "No tickets yet"}
+          text={narrowed
+            ? "No tickets match these filters. Clear them, or raise a new team ticket that isn't tied to a comment yet."
+            : view !== "all"
+              ? emptyTab[view]
+              : "Reviewers' comments land here as tickets. You can also raise one for your team directly."}
+          onShowAll={narrowed || view !== "all"
+            ? () => {
+              // Filters first; once none are left, the tab itself is what's narrowing.
+              const next = new URLSearchParams();
+              next.set("view", narrowed ? view : "all");
+              if (narrowed && mine && view !== "mine") next.set("mine", "1");
+              next.set("display", display);
+              setParams(next);
+            }
+            : undefined}
+          canCreate={canCreate}
+          onNew={() => setShowCreate(true)}
+        />
       )}
 
       {query.data && query.data.total > 0 && (

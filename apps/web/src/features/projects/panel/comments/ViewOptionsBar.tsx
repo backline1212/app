@@ -1,13 +1,13 @@
+import type { CommentGrouping } from "./lanes";
+
 export interface ViewOptionsBarProps {
   currentPageId: string | null;
   currentPageOnly: boolean;
   setCurrentPageOnly: (value: boolean) => void;
   hideResolved: boolean;
   setHideResolved: (value: boolean) => void;
-  displayMode: "comfortable" | "compact";
-  setDisplayMode: (mode: "comfortable" | "compact") => void;
-  groupBy: "none" | "page";
-  setGroupBy: (groupBy: "none" | "page") => void;
+  groupBy: CommentGrouping;
+  setGroupBy: (groupBy: CommentGrouping) => void;
 }
 
 export function ViewOptionsBar({
@@ -16,8 +16,6 @@ export function ViewOptionsBar({
   setCurrentPageOnly,
   hideResolved,
   setHideResolved,
-  displayMode,
-  setDisplayMode,
   groupBy,
   setGroupBy,
 }: ViewOptionsBarProps) {
@@ -47,30 +45,17 @@ export function ViewOptionsBar({
         </label>
       </div>
 
-      <div className="flex items-center gap-4">
-        <label className="flex items-center gap-2 text-xs">
-          Display
-          <select
-            value={displayMode}
-            onChange={(e) => setDisplayMode(e.target.value as "comfortable" | "compact")}
-            className="bl-select"
-          >
-            <option value="comfortable">Comfortable</option>
-            <option value="compact">Compact</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-xs">
-          Group by
-          <select
-            value={groupBy}
-            onChange={(e) => setGroupBy(e.target.value as "none" | "page")}
-            className="bl-select"
-          >
-            <option value="none">None</option>
-            <option value="page">Page</option>
-          </select>
-        </label>
-      </div>
+      <label className="flex items-center gap-2 text-xs">
+        Group by
+        <select
+          value={groupBy}
+          onChange={(e) => setGroupBy(e.target.value as CommentGrouping)}
+          className="bl-select"
+        >
+          <option value="status">Status</option>
+          <option value="page">Page</option>
+        </select>
+      </label>
     </div>
   );
 }

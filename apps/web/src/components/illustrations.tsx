@@ -197,6 +197,45 @@ export function EmptyArt({ kind }: { kind: EmptyKind }) {
   );
 }
 
+/** A large "all done" scene: a reviewed page and a finished list. Decorative only. */
+export function AllClearArt() {
+  const rows = [56, 90, 124, 158];
+  return (
+    <svg className="bl-allclear-art" viewBox="0 0 360 220" aria-hidden="true" focusable="false">
+      <ellipse cx="180" cy="118" rx="168" ry="96" className="ea-bg" />
+      <ellipse cx="180" cy="206" rx="110" ry="6" className="ea-shadow" />
+      <g className="ea-float ea-late">
+        <rect x="34" y="52" width="150" height="116" rx="8" className="ea-card" />
+        {[48, 59, 70].map((x) => <circle key={x} cx={x} cy="66" r="3" className="ea-dot" />)}
+        <path d="M34 78h150" className="ea-rule" />
+        <rect x="50" y="92" width="80" height="9" rx="4" className="ea-ink" />
+        <rect x="50" y="108" width="112" height="5" rx="2.5" className="ea-line" />
+        <rect x="50" y="120" width="94" height="5" rx="2.5" className="ea-line" />
+        <rect x="50" y="138" width="46" height="15" rx="4" className="ea-mint" />
+      </g>
+      <g className="ea-float">
+        <rect x="150" y="34" width="156" height="150" rx="8" className="ea-card" />
+        {rows.map((y, i) => (
+          <g key={y}>
+            <rect x="168" y={y - 6} width="18" height="18" rx="4" className="ea-mint" />
+            <path d={`M172.5 ${y + 3} 176 ${y + 6.5} 182 ${y - 0.5}`} className="ea-tick ea-draw" style={{ animationDelay: `${0.25 + i * 0.22}s` }} />
+            <rect x="196" y={y - 3} width={[88, 64, 78, 52][i]} height="6" rx="3" className="ea-line" />
+            <rect x="196" y={y + 8} width={[52, 72, 40, 60][i]} height="4" rx="2" className="ea-col" />
+          </g>
+        ))}
+      </g>
+      <g transform="translate(292 44) scale(2)">
+        <g className="ea-drop">
+          <path d={PIN} className="ea-pin ea-pin-mint" />
+          <path d="M5.5 -9.5 8 -7 12.5 -11.5" className="ea-tick" />
+        </g>
+      </g>
+      <circle cx="22" cy="130" r="4" className="ea-mint ea-twinkle" />
+      <circle cx="338" cy="120" r="5" className="ea-mint ea-twinkle ea-late" />
+    </svg>
+  );
+}
+
 /** 404: a comment pin that lost its page, hovering over an empty browser window. */
 export function LostPinArt() {
   return (

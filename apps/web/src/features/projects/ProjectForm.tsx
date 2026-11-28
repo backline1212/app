@@ -86,10 +86,19 @@ function detectEnvironment(value: string): "live" | "staging" {
   return /(^|[./-])(staging|stage|dev|preview|test|localhost)([./:-]|$)|vercel\.app|netlify\.app|webflow\.io/i.test(value) ? "staging" : "live";
 }
 
-export function ProjectForm({ workspace, project, initialType, initialClientId, onClose }: {
+/** The project name suggested from a review address, if it reads as one. */
+function nameFromUrl(value: string): string {
+  const input = value.trim();
+  if (!input) return "";
+  try { return new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
+export function ProjectForm({ workspace, project, initialType, initialUrl, initialClientId, onClose }: {
   workspace: WorkspaceOut;
   project?: api.ProjectOut;
   initialType?: ProjectKind;
+  /** Prefills the review address, for a project started from the setup list. */
+  initialUrl?: string;
   /** Preselects the client, for "New project" started from that client's row. */
   initialClientId?: string;
   onClose: () => void;
@@ -108,8 +117,8 @@ export function ProjectForm({ workspace, project, initialType, initialClientId, 
   const [device, setDevice] = useState("");
   const [platform, setPlatform] = useState("");
   const [typeChosen, setTypeChosen] = useState(Boolean(project || initialType));
-  const [name, setName] = useState(project?.name ?? "");
-  const [url, setUrl] = useState(project?.start_url ?? project?.target_origin ?? "");
+  const [name, setName] = useState(project?.name ?? nameFromUrl(initialUrl ?? ""));
+  const [url, setUrl] = useState(project?.start_url ?? project?.target_origin ?? initialUrl ?? "");
   const [client, setClient] = useState(project?.client_id ?? initialClientId ?? "");
   const [environment, setEnvironment] = useState<"live" | "staging">(project?.environment ?? "live");
   const [environmentEdited, setEnvironmentEdited] = useState(Boolean(project));
@@ -407,7 +416,7 @@ export function ProjectForm({ workspace, project, initialType, initialClientId, 
         )}
 
         {type === "website" ? <>
-          <div className="bl-form-section"><label htmlFor="project-url">Review URL <span className="bl-required">Required</span></label><input id="project-url" className="bl-input" required type="text" inputMode="url" value={url} onChange={(event) => { setUrl(event.target.value); if (!environmentEdited) setEnvironment(detectEnvironment(event.target.value)); }} onBlur={() => { if (!name.trim() && url.trim()) { try { setName(new URL(/^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`).hostname.replace(/^www\./, "")); } catch { /* leave the name for the reviewer to type */ } } }} placeholder="staging.yoursite.com" disabled={Boolean(created) || save.isPending} aria-describedby="project-url-check" /><small>Backline loads this page each time a reviewer opens the project. HTTP and HTTPS addresses are supported.</small>
+          <div className="bl-form-section"><label htmlFor="project-url">Review URL <span className="bl-required">Required</span></label><input id="project-url" className="bl-input" required type="text" inputMode="url" value={url} onChange={(event) => { setUrl(event.target.value); if (!environmentEdited) setEnvironment(detectEnvironment(event.target.value)); }} onBlur={() => { if (!name.trim()) setName(nameFromUrl(url)); }} placeholder="staging.yoursite.com" disabled={Boolean(created) || save.isPending} aria-describedby="project-url-check" /><small>Backline loads this page each time a reviewer opens the project. HTTP and HTTPS addresses are supported.</small>
             <UrlCheckLine id="project-url-check" checking={checkingUrl && validUrl} check={urlCheck?.input === url.trim() ? urlCheck : null} />
           </div>
           <fieldset className="bl-form-section bl-review-mode">

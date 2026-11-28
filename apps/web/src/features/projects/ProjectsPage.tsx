@@ -133,6 +133,8 @@ export function ProjectsPage() {
   const archived = params.get("archived") === "true", search = params.get("search") ?? "", type = params.get("type") ?? "all", view = params.get("display") ?? "cards", sort = params.get("sort") ?? "activity";
   useDocumentTitle([workspace.name, archived ? "Archived Projects" : "Projects"]);
   const [createType, setCreateType] = useState<ProjectKind | null>(null);
+  // Set when the setup list starts a project with an address already typed.
+  const [createUrl, setCreateUrl] = useState("");
   // Get started is for whoever sets the workspace up: owners and admins.
   const canCreateProject = workspace.role === "owner" || workspace.role === "admin";
   const [share, setShare] = useState<api.ProjectOut | null>(null);
@@ -177,6 +179,10 @@ export function ProjectsPage() {
   const needsReply = summary.data?.needs_reply ?? 0;
   const newFromClients = summary.data?.new_from_clients ?? 0;
   const fullyResolved = (projects.data ?? []).filter((p) => !p.archived_at && (stats.get(p.id)?.total ?? 0) > 0 && stats.get(p.id)?.resolved === stats.get(p.id)?.total).map((p) => p.name);
+
+  // A workspace with no projects at all shows the setup list and nothing else: no empty
+  // sections, filters or "new project" card around it (TDR-0245).
+  const setupOnly = canCreateProject && !archived && !search && type === "all" && !clientFilter && projects.data?.length === 0;
 
   function projectCard(p: api.ProjectOut) {
     const s = stats.get(p.id);
@@ -280,12 +286,12 @@ export function ProjectsPage() {
           projects={projects.data}
           stats={stats}
           memberCount={members.data?.length}
-          onNewProject={() => setCreateType("website")}
+          onNewProject={(kind, url) => { setCreateUrl(url); setCreateType(kind); }}
           onShare={setShare}
         />
       )}
 
-      {!archived && (
+      {!archived && !setupOnly && (
         <WaitingOnYou
           workspaceId={workspace.id}
           workspaceSlug={workspace.slug}
@@ -297,6 +303,7 @@ export function ProjectsPage() {
         />
       )}
 
+      {!setupOnly && <>
       <div className="bl-tabs" aria-label="Project types">{[['all', 'All projects'], ['website', 'Website'], ['webapp', 'Web App'], ['mobile', 'Mobile App'], ['image', 'Images'], ['pdf', 'PDF']].map(([key, label]) => <button key={key} aria-pressed={type === key} onClick={() => filter("type", key)}>{label}<span className="bl-count">{(projects.data ?? []).filter((p) => Boolean(p.archived_at) === archived && (key === "all" || projectKind(p) === key)).length}</span></button>)}</div>
 
       <>
@@ -380,8 +387,9 @@ export function ProjectsPage() {
         {!projects.error && visible.length === 0 && (archived || narrowed) && <div className="bl-empty"><EmptyArt kind={narrowed ? "search" : "projects"} /><h2>{narrowed ? "No matching projects" : "No archived projects"}</h2><p>{narrowed ? "Nothing here matches this filter." : "Archived projects appear here. Restore one to review it again."}</p>{narrowed && <button type="button" className="bl-quiet" onClick={clearFilters}>Show all projects</button>}</div>}
       </>}
       </>
+      </>}
     </main>
-    {createType && <ProjectForm workspace={workspace} initialType={createType} onClose={() => setCreateType(null)} />}{edit && <ProjectForm workspace={workspace} project={edit} onClose={() => setEdit(null)} />}
+    {createType && <ProjectForm workspace={workspace} initialType={createType} initialUrl={createUrl || undefined} onClose={() => { setCreateType(null); setCreateUrl(""); }} />}{edit && <ProjectForm workspace={workspace} project={edit} onClose={() => setEdit(null)} />}
     {duplicating && <DuplicateProjectDialog project={duplicating} workspaceSlug={workspace.slug} onClose={() => setDuplicating(null)} />}
     {share && <ShareProjectModal project={share} workspaceId={workspace.id} workspaceSlug={workspace.slug} workspaceName={workspace.name} onClose={() => setShare(null)} />}
     {managePages && <ProjectPagesModal project={managePages} activePageId={null} onOpenPage={(pageId) => navigate(`/w/${workspace.slug}/p/${managePages.id}${pageId ? `?page=${encodeURIComponent(pageId)}` : ""}`)} onClose={() => setManagePages(null)} />}

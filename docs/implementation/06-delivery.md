@@ -5392,3 +5392,17 @@ database migration, or production deployment is claimed.
   "Open website review" opened the preview with thread #4 (and Maya's reply) open and
   `backline_comment` removed from the address.
 - ruff, mypy, types regenerated, widget build/lint/typecheck, web lint/typecheck.
+
+# 2026-11-28: Setup list, comment ticket rows, empty ticket screen (TDR-0245)
+
+- web lint, typecheck and production build; backend ruff (app, tests, scripts) and mypy (245 files).
+- Backend suite on throwaway databases: 238 passed, 35 failed. The commit this started from fails the
+  same 35 (239 passed; one onboarding test was merged into another), so none is new.
+- Browser (separate local API and web, Edge), 17 checks: a new workspace shows only the setup list;
+  fold survives a reload; New project opens with the typed address; Copy review link fills the
+  clipboard; invite from the row; Slack connect form opens in the row; completion and dismiss;
+  comment lanes, next status, row menu, detail previous/next, group by page; empty and filtered
+  ticket screens; dark theme and 390px width without sideways scroll; no page errors.
+- Not verified: a real Slack, Jira or GitHub connection, invitation email delivery, a client comment
+  through a review link, file-type projects from the setup list, viewer and commenter roles on the
+  comment rows, screen readers, browsers other than Edge, and the apps/e2e suite.
