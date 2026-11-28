@@ -621,22 +621,17 @@ async def fetch_proxied_resource(
             # Redirects go back to the browser rather than being followed here, so its
             # address bar - which the site's own router reads - always names the page
             # it's showing, and each hop's cookies land before the next request (which
-            # is a fresh proxied request, SSRF guard included).
-            upstream = await _bounded_request(
-                client, method, upstream_url, content=request.body if method != "GET" else None
+            # is a fresh proxied request, SSRF guard included). The exception is a hop
+            # that only changes the origin (TDR-0255), which is followed here.
+            upstream, early, set_cookies = await _fetch_preview(
+                client,
+                method=method,
+                upstream_url=upstream_url,
+                body=request.body,
+                target_origin=target_origin,
             )
-            set_cookies = _preview_set_cookies(upstream.headers.get_list("set-cookie"))
-            location = upstream.headers.get("location")
-            if upstream.status_code in (301, 302, 303, 307, 308) and location:
-                return ProxiedResponse(
-                    status_code=upstream.status_code,
-                    content_type="text/plain",
-                    body=b"",
-                    set_cookies=set_cookies,
-                    location=_preview_location(
-                        location, base_url=upstream_url, target_origin=target_origin
-                    ),
-                )
+            if early is not None:
+                return early
         else:
             upstream, early, cookie_events = await _fetch_legacy(
                 client,
@@ -724,6 +719,63 @@ async def fetch_proxied_resource(
             if (value := upstream.headers.get(name)) is not None
         ),
     )
+
+
+def _only_moves_origin(current: str, following: str, target_origin: str) -> bool:
+    """An apex/www or http/https hop on the reviewed site that keeps the path and query.
+    The preview origin stands for both addresses, so handing this redirect back would
+    make the browser ask for exactly what it just asked for, until it gives up."""
+    before, after = urlsplit(current), urlsplit(following)
+    return (
+        _same_reviewed_site(following, target_origin)
+        and (before.scheme, before.netloc) != (after.scheme, after.netloc)
+        and (before.path or "/", before.query) == (after.path or "/", after.query)
+    )
+
+
+async def _fetch_preview(
+    client: httpx.AsyncClient,
+    *,
+    method: str,
+    upstream_url: str,
+    body: bytes,
+    target_origin: str,
+) -> tuple[httpx.Response, ProxiedResponse | None, tuple[str, ...]]:
+    """A link's own preview origin: the upstream response to render, or the redirect to
+    hand back to the browser, with the site's cookies from every hop."""
+    next_url, next_method = upstream_url, method
+    cookies: list[str] = []
+    for _ in range(MAX_REDIRECTS + 1):
+        upstream = await _bounded_request(
+            client, next_method, next_url, content=body if next_method != "GET" else None
+        )
+        cookies.extend(_preview_set_cookies(upstream.headers.get_list("set-cookie")))
+        location = upstream.headers.get("location")
+        if upstream.status_code not in (301, 302, 303, 307, 308) or not location:
+            return upstream, None, tuple(cookies)
+        following = str(httpx.URL(next_url).join(location))
+        if not _only_moves_origin(next_url, following, target_origin):
+            redirect = ProxiedResponse(
+                status_code=upstream.status_code,
+                content_type="text/plain",
+                body=b"",
+                set_cookies=tuple(cookies),
+                location=_preview_location(
+                    location, base_url=next_url, target_origin=target_origin
+                ),
+            )
+            return upstream, redirect, tuple(cookies)
+        try:
+            await asyncio.to_thread(assert_safe_to_fetch, following)
+        except ValueError as exc:
+            raise ExternalServiceError(str(exc)) from exc
+        next_url = following
+        if upstream.status_code == 303 and next_method != "HEAD":
+            next_method = "GET"
+        # The site now sees the reviewer on the address it moved them to.
+        moved = urlsplit(following)
+        client.headers["origin"] = f"{moved.scheme}://{moved.netloc}"
+    raise ExternalServiceError("This website redirected too many times. Open with extension.")
 
 
 async def _fetch_legacy(
