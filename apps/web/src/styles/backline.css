@@ -3608,3 +3608,31 @@ button.bl-cl-main:hover .bl-cl-name{text-decoration:underline}
 .bl-move-option>span{display:flex;min-width:0;flex-direction:column;line-height:1.35;overflow-wrap:anywhere}
 .bl-move-option small{margin-top:1px;color:var(--ink-3);font-size:11.5px;font-weight:400;line-height:1.4}
 
+/* ── Integrations: toolbar and provider tiles (TDR-0242) ───────────── */
+.bl-int-mark{display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.bl-int-mark .bl-int-logo{width:64%;height:64%}
+.bl-int-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:24px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.bl-int-search{display:flex;flex:0 1 320px;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink-4);transition:border-color .15s ease}
+.bl-int-search:focus-within{border-color:var(--ink)}
+.bl-int-search svg{flex:none}
+.bl-int-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:12.5px}
+.bl-int-group{margin-bottom:32px}
+.bl-int-group>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:12px}
+.bl-int-group>header h2{font-size:13px;font-weight:600}
+.bl-int-group>header p{max-width:80ch;font-size:12px;color:var(--ink-3)}
+.bl-int-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px}
+.bl-int-tile{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);transition:border-color .15s ease,box-shadow .18s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
+.bl-int-tile:not(.is-open):hover{border-color:var(--ink-4);box-shadow:0 8px 20px rgba(11,11,11,.07);transform:translateY(-2px)}
+.bl-int-tile-head{display:flex;align-items:center;gap:12px;width:100%}
+.bl-int-tile-head strong{font-size:14px;font-weight:600}
+.bl-int-state{margin-left:auto;padding:2px 8px;border-radius:20px;background:var(--mint-tint);color:var(--mint-deep);font-size:11px;font-weight:600}
+.bl-int-tile>p{flex:1;font-size:12.5px;line-height:1.5;color:var(--ink-3)}
+.bl-int-tile.is-open{grid-column:1/-1;border-color:var(--ink);animation:bl-pop-in .18s ease}
+.bl-int-tile.is-open>p{flex:none}
+.bl-int-tile .bl-int-form{width:100%}
+.bl-int-tile .bl-int-fields label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+.bl-int-tile .bl-int-fields small{font-weight:400;color:var(--ink-3);font-size:11px}
+.bl-int-empty{display:grid;justify-items:center;gap:8px;margin-bottom:24px;padding:48px 24px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+.bl-int-empty h2{font-size:18px;font-weight:600}
+.bl-int-empty p{font-size:13px;color:var(--ink-3)}
+@media (max-width:640px){.bl-int-search{flex:1 1 100%}}
