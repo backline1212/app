@@ -1,0 +1,85 @@
+/* The sign-in page's right panel (TDR-0250): flat ink with a faint dot grid, and a live
+   product preview. The page inside the window stays light in both themes, as a site would. */
+.sid-stage{position:relative;display:grid;place-items:center;overflow:hidden;padding:32px 40px;background:#0E100E;color:#fff}
+.sid-stage::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#ffffff14 1px,transparent 1px);background-size:22px 22px}
+.sid-pitch{position:relative;display:grid;width:min(680px,100%);gap:14px}
+.sid-pitch>h2{margin:0;font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.04em;color:#fff}
+.sid-pitch>p{max-width:56ch;margin:0;color:#A9AEA8;font-size:13.5px;line-height:1.55}
+.sid-facts{display:flex;flex-wrap:wrap;gap:10px 40px;margin:0;padding:16px 0 0;border-top:1px solid #2A2D2A;list-style:none}
+.sid-facts li{display:grid;gap:3px}
+.sid-facts b{font-size:18px;letter-spacing:-.02em}
+.sid-facts span{color:#A9AEA8;font-size:10px;letter-spacing:.08em}
+.sid-pause{justify-self:end;margin-top:-6px;padding:2px 4px;border-radius:4px;color:#A9AEA8;font-size:11px}
+.sid-pause:hover{color:#fff}
+.sid-pause:focus-visible{outline:2px solid #69DEB2;outline-offset:2px}
+
+.sid-window{overflow:hidden;border-radius:10px;background:#fff;color:#14181F;box-shadow:0 30px 70px #00000055,0 0 0 1px #00000014}
+.sid-bar{display:flex;height:34px;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid #E6E8E4;background:#F5F6F3}
+.sid-bar i{width:9px;height:9px;border-radius:50%;background:#D5D8D2}
+.sid-bar span{margin-left:12px;padding:3px 14px;border-radius:5px;background:#fff;color:#5C615B;font-size:10.5px;font-weight:500;box-shadow:0 0 0 1px #E6E8E4}
+.sid-body{display:grid;grid-template-columns:minmax(0,1fr) 196px;height:316px}
+.sid-site{position:relative;overflow:hidden}
+.sid-nav{display:flex;align-items:center;gap:14px;padding:11px 18px;border-bottom:1px solid #EEF0F4;color:#667085;font-size:10.5px}
+.sid-nav b{display:flex;align-items:center;gap:6px;margin-right:auto;color:#14181F;font-size:11.5px}
+.sid-nav b i{width:13px;height:13px;border-radius:4px;background:#3D5AFE}
+.sid-nav .is-on{color:#14181F;font-weight:600}
+.sid-nav em{padding:5px 9px;border-radius:5px;background:#14181F;color:#fff;font-style:normal;font-weight:600}
+.sid-hero{display:grid;justify-items:center;gap:6px;padding:18px 16px 14px;text-align:center}
+.sid-hero h4{margin:0;font-size:21px;font-weight:700;letter-spacing:-.03em}
+.sid-hero p{margin:0;color:#667085;font-size:10.5px}
+.sid-toggle{position:relative;display:inline-flex;gap:2px;margin-top:4px;padding:3px;border-radius:20px;background:#EEF0F4;color:#667085;font-size:10px;font-weight:600}
+.sid-toggle>span:not(.sid-cursor){padding:4px 12px;border-radius:20px;transition:background .25s,color .25s}
+.sid-toggle>span.is-on{background:#fff;color:#14181F;box-shadow:0 1px 3px #0002}
+.sid-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 18px 18px}
+.sid-plan{display:grid;gap:5px;padding:12px;border:1px solid #E7E9EF;border-radius:8px}
+.sid-plan.is-best{border-color:#3D5AFE;box-shadow:0 6px 18px #3d5afe1f}
+.sid-plan small{color:#667085;font-size:10px;font-weight:600}
+.sid-plan strong{font-size:19px;letter-spacing:-.03em}
+.sid-plan strong span{margin-left:2px;color:#98A2B3;font-size:9.5px;font-weight:500}
+.sid-plan p{margin:0 0 3px;color:#667085;font-size:9.5px}
+.sid-plan em{margin-top:5px;padding:5px;border:1px solid #D9DCE5;border-radius:5px;text-align:center;font-size:9.5px;font-style:normal;font-weight:600}
+.sid-plan.is-best em{border-color:#3D5AFE;background:#3D5AFE;color:#fff}
+
+.sid-pin{position:absolute;left:calc(100% - 10px);top:-17px;z-index:3;display:grid;width:24px;height:24px;place-items:center;border:2px solid #fff;border-radius:50% 50% 50% 3px;background:#0B0B0B;color:#fff;font:700 11px var(--mono);box-shadow:0 4px 12px #0005}
+.sid-pin.is-fixed{background:#69DEB2;color:#0B0B0B}
+.sid-cursor{position:absolute;left:calc(100% - 4px);top:-4px;z-index:5}
+.sid-cursor svg{display:block;max-width:none}
+.sid-cursor.is-away{left:230%;top:560%}
+.sid-cursor b{position:absolute;left:16px;top:16px;padding:2px 7px;border-radius:3px 10px 10px 10px;background:#E8B833;color:#0B0B0B;font-size:9.5px;font-weight:700}
+.sid-composer{position:absolute;left:36%;top:58%;z-index:4;display:grid;grid-template-columns:auto 1fr;width:230px;gap:8px;padding:10px;border-radius:10px;background:#fff;box-shadow:0 16px 40px #0003,0 0 0 1px #0000000f;animation:sid-rise .3s both}
+.sid-composer p{min-height:32px;margin:0;font-size:11.5px;line-height:1.4}
+.sid-composer em{grid-column:2;justify-self:end;padding:4px 14px;border-radius:5px;background:#69DEB2;font-size:10.5px;font-style:normal;font-weight:700}
+.sid-who{display:inline-grid;width:24px;height:24px;flex:none;place-items:center;border-radius:50%;color:#0B0B0B;font:700 10px var(--mono)}
+.sid-who.is-client{background:#F6E3B0}
+.sid-who.is-you{width:20px;height:20px;background:#BFEFDC}
+
+.sid-list{display:flex;flex-direction:column;gap:8px;padding:10px;border-left:1px solid #E6E8E4;background:#FAFBF9}
+.sid-list header{display:flex;align-items:center;gap:6px;font-size:11.5px}
+.sid-list header span{padding:0 6px;border-radius:10px;background:#E9EBE6;font:700 9.5px/16px var(--mono)}
+.sid-ticket{display:grid;justify-items:start;gap:7px;padding:10px;border:1px solid #E1E3DE;border-radius:8px;background:#fff}
+.sid-ticket p{margin:0;font-size:11px;line-height:1.45}
+.sid-ticket>div{display:flex;flex-wrap:wrap;gap:4px 10px;color:#6B706A;font:500 9.5px var(--mono)}
+.sid-status{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap}
+.sid-status i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.sid-status.is-new{background:#EEF0F3;color:#51606F}
+.sid-status.is-doing{background:#FBF1D6;color:#6B520B}
+.sid-status.is-done{background:#E3F8EF;color:#0A6B4B}
+.sid-waiting{display:grid;gap:7px;padding:10px;border:1px dashed #D5D8D2;border-radius:8px}
+.sid-waiting i{height:6px;border-radius:3px;background:#ECEEE9}
+.sid-waiting i+i{width:60%}
+.sid-reply{display:flex;gap:7px;padding:0 2px}
+.sid-reply p{display:grid;margin:0;font-size:11px}
+
+/* Each part moves in once, on the step it first appears. */
+.sid-window[data-step="1"] .sid-cursor{animation:sid-glide .8s cubic-bezier(.4,0,.2,1) both}
+.sid-window[data-step="2"] .sid-pin{animation:sid-drop .45s cubic-bezier(.3,1.6,.5,1) both}
+.sid-window[data-step="4"] .sid-ticket,.sid-window[data-step="5"] .sid-reply{animation:sid-rise .4s both}
+.sid-window.is-paused *{animation-play-state:paused!important}
+@keyframes sid-glide{from{left:230%;top:560%}}
+@keyframes sid-drop{from{transform:translateY(-14px) scale(.4);opacity:0}}
+@keyframes sid-rise{from{transform:translateY(8px);opacity:0}}
+
+@media (max-height:760px){.sid-pitch{zoom:.86}}
+@media (max-width:1180px){.sid-stage{padding:24px}.sid-body{grid-template-columns:minmax(0,1fr) 160px}.sid-nav span{display:none}}
+/* The same width at which the sign-in page drops to one column. */
+@media (max-width:980px){.sid-stage{display:none}}

@@ -1,9 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { qk } from "../../lib/query-keys";
-import { createWorkspace, listWorkspaces } from "./api";
+import { createWorkspace, listWorkspaces, submitJoinRequest } from "./api";
 import type { WorkspaceOut } from "./api";
 import { useOnClickOutside } from "../../lib/use-click-outside";
 
@@ -34,7 +34,8 @@ export function WorkspaceSwitcherPopover({
   const [focusIndex, setFocusIndex] = useState(-1);
 
   const [newName, setNewName] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [code, setCode] = useState("");
   const [creating, setCreating] = useState(false);
   const busy = useRef(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -43,6 +44,21 @@ export function WorkspaceSwitcherPopover({
     queryKey: qk.workspaces(),
     queryFn: listWorkspaces,
   });
+  const join = useMutation({
+    mutationFn: () => submitJoinRequest(code.trim()),
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: qk.workspaces() });
+      if (result.status !== "pending" && result.workspace_slug) {
+        navigate(`/w/${result.workspace_slug}`);
+        onClose();
+      }
+    },
+  });
+
+  function handleJoin(e: FormEvent) {
+    e.preventDefault();
+    if (code.trim() && !join.isPending) join.mutate();
+  }
 
   // Close on outside click
   useOnClickOutside(popRef, onClose);
@@ -115,7 +131,7 @@ export function WorkspaceSwitcherPopover({
     }
   }
 
-  const slugPreview = newName ? slugify(newName) : "";
+  const slugPreview = newName.trim() ? slugify(newName) : "";
 
   return (
     <div
@@ -126,7 +142,7 @@ export function WorkspaceSwitcherPopover({
       aria-label="Switch workspace"
       onKeyDown={handleKeyDown}
     >
-      <div className="bl-pop-label">SWITCH WORKSPACE</div>
+      <div className="bl-pop-label">YOUR WORKSPACES</div>
       <div className="bl-ws-pop-list" role="listbox" aria-label="Workspaces">
         {isLoading && <p role="status">Loading workspaces…</p>}
         {isError && <p role="alert">Could not load workspaces. <button onClick={() => void refetch()}>Retry</button></p>}
@@ -155,42 +171,46 @@ export function WorkspaceSwitcherPopover({
           );
         })}
       </div>
-      <div className="bl-pop-sep" />
-      {!showCreate ? (
-        <button type="button" className="bl-ws-item" onClick={() => setShowCreate(true)}>
-          <span className="bl-ws-item-mk is-new">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
-          </span>
-          Create workspace
-        </button>
-      ) : (
-      <form className="bl-ws-create-form" onSubmit={(e) => void handleCreate(e)}>
-        <p className="bl-eyebrow" style={{ margin: 0 }}>New workspace</p>
-        <input
-          autoFocus
-          className="bl-input"
-          placeholder="Workspace name"
-          aria-label="Workspace name"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          maxLength={120}
-          required
-        />
-        {slugPreview && (
-          <p className="bl-ws-slug-preview">Slug: {slugPreview} (a suffix is added if taken)</p>
+      <div className="bl-ws-new">
+        <div className="bl-ws-new-head">
+          <span aria-hidden="true" style={{ background: WS_COLORS[workspaces.length % WS_COLORS.length] }}>{(newName.trim()[0] ?? "W").toUpperCase()}</span>
+          <div><b>New workspace</b><small>Separate projects, clients and team</small></div>
+        </div>
+        <form onSubmit={(e) => void handleCreate(e)}>
+          <label htmlFor="new-workspace-name">Workspace name</label>
+          <input
+            id="new-workspace-name"
+            className="bl-input"
+            placeholder="e.g. your studio or company"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            maxLength={120}
+            autoComplete="off"
+            required
+          />
+          <p className="bl-ws-hint">
+            {slugPreview ? <>Address: <b>/w/{slugPreview}</b> · a suffix is added if taken</> : "You can rename it later in Settings."}
+          </p>
+          {createError && <p className="bl-error" role="alert">{createError}</p>}
+          <button type="submit" className="bl-button mint" disabled={creating || !newName.trim()}>
+            {creating ? "Creating…" : "Create workspace"}
+          </button>
+        </form>
+        {!joining ? (
+          <button type="button" className="bl-ws-join-link" onClick={() => setJoining(true)}>Have a room code? Join a workspace</button>
+        ) : (
+          <form onSubmit={handleJoin}>
+            <label htmlFor="join-room-code">Room code</label>
+            <div className="bl-ws-join-row">
+              <input id="join-room-code" className="bl-input" autoFocus placeholder="Enter the code" value={code} autoComplete="off"
+                onChange={(e) => { setCode(e.target.value); join.reset(); }} />
+              <button type="submit" className="bl-quiet" disabled={!code.trim() || join.isPending}>{join.isPending ? "Asking…" : "Ask to join"}</button>
+            </div>
+            {join.error && <p className="bl-error" role="alert">{join.error.message}</p>}
+            {join.data?.status === "pending" && <p className="bl-ws-hint" role="status">Request sent to {join.data.workspace_name}. An owner or admin approves it.</p>}
+          </form>
         )}
-        {createError && (
-          <p className="bl-error" role="alert" style={{ margin: 0 }}>{createError}</p>
-        )}
-        <button
-          type="submit"
-          className="bl-button"
-          disabled={creating || !newName.trim()}
-        >
-          {creating ? "Creating…" : "Create"}
-        </button>
-      </form>
-      )}
+      </div>
     </div>
   );
 }

@@ -6,10 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 // site data) and the rail must still work.
 const RAIL_SECTIONS_KEY = "backline_rail_sections";
 
-export type RailSection = "statuses" | "tools" | "workspace";
+export type RailSection = "statuses" | "tools";
 type RailSectionState = Record<RailSection, boolean>;
 
-const DEFAULTS: RailSectionState = { statuses: true, tools: true, workspace: true };
+const DEFAULTS: RailSectionState = { statuses: true, tools: true };
 
 function storedSections(): RailSectionState {
   try {

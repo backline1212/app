@@ -234,3 +234,19 @@ export function KeyIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+export function BackIcon(props: SVGProps<SVGSVGElement>) {
+  return <Icon {...props}><path d="M19 12H5M11 18l-6-6 6-6" /></Icon>;
+}
+
+export function BrandingIcon(props: SVGProps<SVGSVGElement>) {
+  return <Icon {...props}><path d="M4 20c3 0 5-1.5 5-4a3 3 0 0 0-5-2c0 2 0 4 0 6zM9 14 19 4l1 3-9 9" /></Icon>;
+}
+
+export function JoiningIcon(props: SVGProps<SVGSVGElement>) {
+  return <Icon {...props}><path d="M5 21V4h10v17M15 12h6M18 9l3 3-3 3M11 12h.01" /></Icon>;
+}
+
+export function LeaveIcon(props: SVGProps<SVGSVGElement>) {
+  return <Icon {...props}><path d="M15 4H5v16h10M10 12h11M18 9l3 3-3 3" /></Icon>;
+}

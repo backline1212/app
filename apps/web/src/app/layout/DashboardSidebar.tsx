@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode, type SVGProps, useEffect, useState } from "react";
+import { type ComponentType, Fragment, type ReactNode, type SVGProps, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import {
   ActivityClockIcon, AssignedToMeIcon, BillingIcon, ChevronDownIcon, ClientsIcon, CloseIcon,
   ExtensionsIcon, IntegrationsIcon, KeyIcon, McpIcon, MembersIcon, ProjectsIcon,
   SettingsIcon, SparklesIcon, SwitchIcon, TicketsIcon,
+  BackIcon, BrandingIcon, JoiningIcon, LeaveIcon,
 } from "./sidebar-icons";
 import { type RailSection, useRailSections } from "./use-rail-sections";
 
@@ -113,11 +114,25 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
     { to: `${base}/keys`, label: "API keys", icon: KeyIcon },
   ].map(({ also, ...item }) => ({ ...item, active: onPage(item.to) || (also !== undefined && onPage(also)) }));
 
-  const workspaceLinks: RailItem[] = [
-    { to: `${base}/members`, label: "Team", icon: MembersIcon },
-    { to: `${base}/billing`, label: "Billing", icon: BillingIcon },
-    { to: `${base}/settings`, label: "Settings", icon: SettingsIcon },
-  ].map((item) => ({ ...item, active: onPage(item.to) }));
+  // On the workspace's own pages the rail becomes a settings menu (TDR-0250).
+  const section = query.get("section");
+  const onSettings = (name: string | null) => pathname === `${base}/settings` && (section === "joining" || section === "branding" ? section : null) === name;
+  const page = (to: string, label: string, icon: RailItem["icon"]): RailItem => ({ to, label, icon, active: onPage(to) });
+  const settingsGroups: Array<{ label: string; items: RailItem[] }> = [
+    { label: "WORKSPACE", items: [
+      { to: `${base}/settings`, label: "General", icon: SettingsIcon, active: onSettings(null) },
+      { ...page(`${base}/members`, "Team", MembersIcon), count: people.data?.length },
+      { to: `${base}/settings?section=joining`, label: "Joining", icon: JoiningIcon, active: onSettings("joining") },
+      { to: `${base}/settings?section=branding`, label: "Client branding", icon: BrandingIcon, active: onSettings("branding") },
+    ] },
+    { label: "PLAN", items: [page(`${base}/billing`, "Billing and usage", BillingIcon)] },
+    { label: "CONNECT", items: [
+      page(`${base}/integrations`, "Integrations", IntegrationsIcon),
+      page(`${base}/mcp`, "MCP server", McpIcon),
+      page(`${base}/keys`, "API keys", KeyIcon),
+    ] },
+  ];
+  const inSettings = ["settings", "members", "billing", "integrations", "mcp", "keys"].some((name) => onPage(`${base}/${name}`));
 
   const [showWsPop, setShowWsPop] = useState(false);
   const sections = useRailSections();
@@ -127,10 +142,8 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
   // another page) opens that group, so the highlighted link is never hidden.
   const statusActive = onTickets && query.get("status") !== null;
   const toolActive = toolLinks.some((item) => item.active);
-  const workspaceActive = workspaceLinks.some((item) => item.active);
   useEffect(() => { if (statusActive) reveal("statuses"); }, [statusActive, reveal]);
   useEffect(() => { if (toolActive) reveal("tools"); }, [toolActive, reveal]);
-  useEffect(() => { if (workspaceActive) reveal("workspace"); }, [workspaceActive, reveal]);
 
   const iconLink = (item: RailItem) => (
     <RailLink
@@ -143,6 +156,31 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
       trail={item.count !== undefined && <b className={`bl-ct${item.hot && item.count > 0 ? " hot" : ""}`}>{item.count}</b>}
     />
   );
+
+  if (inSettings) {
+    return <aside id="workspace-navigation" className={`bl-rail is-settings${mobileOpen ? " is-open" : ""}`} aria-label="Workspace sidebar">
+      <button type="button" className="bl-rail-close" aria-label="Close navigation" onClick={onClose}><CloseIcon /></button>
+      <Link to={base} onClick={onNavigate} className="bl-rail-back"><BackIcon /> Back to projects</Link>
+      <div className="bl-rail-id">
+        <span className="bl-ws-mark" aria-hidden="true">{workspace.name.slice(0, 1).toUpperCase()}</span>
+        <span><b>{workspace.name}</b><small>Settings</small></span>
+      </div>
+      <nav aria-label="Workspace settings" className="bl-nav">
+        {settingsGroups.map((group) => (
+          <Fragment key={group.label}>
+            <p className="bl-nav-label">{group.label}</p>
+            <div className="bl-views">{group.items.map(iconLink)}</div>
+          </Fragment>
+        ))}
+      </nav>
+      {/* An owner hands the workspace over first, so is not offered a way out. */}
+      {workspace.role !== "owner" && (
+        <footer className="bl-rail-foot">
+          <Link to={`${base}/settings`} onClick={onNavigate} className="bl-rail-leave"><LeaveIcon /> Leave workspace</Link>
+        </footer>
+      )}
+    </aside>;
+  }
 
   return <aside id="workspace-navigation" className={`bl-rail${mobileOpen ? " is-open" : ""}`} aria-label="Workspace sidebar">
     {/* design/index.html .rail: the workspace switcher is the top of the rail; the
@@ -205,9 +243,10 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
         {toolLinks.map(iconLink)}
       </RailGroup>
 
-      <RailGroup id="workspace" label="Workspace" open={sections.open.workspace} onToggle={() => sections.toggle("workspace")}>
-        {workspaceLinks.map(iconLink)}
-      </RailGroup>
+      <p className="bl-nav-label">WORKSPACE</p>
+      <div className="bl-views">
+        {iconLink({ to: `${base}/settings`, label: "Workspace settings", icon: SettingsIcon, active: false })}
+      </div>
     </nav>
     <footer className="bl-rail-foot">
       <div className="bl-plan-card">

@@ -7,6 +7,7 @@ import { useAuth } from "./AuthContext";
 import { rememberReturnPath, takeReturnPath } from "../../lib/return-path";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { getAuthCapabilities, startGoogleSignIn, updateProfile } from "./api";
+import { SignInDemo } from "./SignInDemo";
 import { qk } from "../../lib/query-keys";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { ApiError } from "../../lib/api-client";
@@ -831,38 +832,17 @@ function SignInPage() {
         </div>
       </section>
 
-      <section className="lg-stage" aria-hidden="true">
-        <div className="lg-pitch">
-          <h2>Your client points at the thing. You get a ticket.</h2>
+      <section className="sid-stage" aria-label="Product preview">
+        <div className="sid-pitch">
+          <h2>Your client points at the thing.<br />You get a ticket.</h2>
           <p>Comments land on the page itself, pinned to the element they are about, with the
             browser and screen size already captured.</p>
-
-          <div className="lg-demo">
-            <div className="lg-demo-bar"><i /><i /><i /><span>staging.yourclient.com/pricing</span></div>
-            <div className="lg-page">
-              <div className="lg-sel" />
-              <span className="lg-ln h" />
-              <span className="lg-ln h2" />
-              <span className="lg-ln" style={{ width: '88%', marginTop: '16px' }} />
-              <span className="lg-ln" style={{ width: '74%' }} />
-              <span className="lg-ln" style={{ width: '52%' }} />
-              <span className="lg-cta" />
-              <span className="lg-pin" style={{ background: 'var(--mint)', top: '26px', left: '60%' }}>1</span>
-              <span className="lg-pin" style={{ background: 'var(--amber)', top: '118px', left: '14%' }}>2</span>
-              <span className="lg-pin" style={{ background: 'var(--badge-blue)', color: 'var(--bl-invert-fg)', top: '162px', left: '76%' }}>3</span>
-              <div className="lg-note">
-                <div className="lg-note-top"><span className="lg-note-av">RK</span><b>Ravi Kulkarni</b><em>18m</em></div>
-                <p>The toggle still says annual after I switch to monthly.</p>
-                <div><span className="lg-chip on"><span className="d" />In progress</span><span className="lg-chip">Bug</span></div>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg-facts">
-            <div className="lg-fact"><b>No account</b><span>FOR REVIEWERS</span></div>
-            <div className="lg-fact"><b>No extension</b><span>TO INSTALL</span></div>
-            <div className="lg-fact"><b>Every device</b><span>CAPTURED</span></div>
-          </div>
+          <SignInDemo />
+          <ul className="sid-facts">
+            <li><b>No account</b><span>FOR REVIEWERS</span></li>
+            <li><b>No extension</b><span>TO INSTALL</span></li>
+            <li><b>Every device</b><span>CAPTURED</span></li>
+          </ul>
         </div>
       </section>
     </div>
