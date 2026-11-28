@@ -552,7 +552,7 @@ async def _clean_up_departed_member(
         await ExtensionTokenRepository(db).revoke_for_workspace_member(
             workspace_id=workspace_id, user_id=user_oid
         )
-    # Their private assistant chat and saved API key go with them (TDR-0250).
+    # Their private assistant chat and saved API key go with them (TDR-0254).
     await AssistantRepository(db).delete_for_member(workspace_id=workspace_id, user_id=user_id)
     await GuestSessionRepository(db).end_for_workspace_member(
         workspace_id=workspace_id, member_user_id=user_id

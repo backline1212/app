@@ -1,4 +1,4 @@
-# TDR-0250: Backline AI runs on the member's own assistant
+# TDR-0254: Backline AI runs on the member's own assistant
 
 Date: 2026-11-28. Source: owner request ("AI we don't want to provide natively").
 

@@ -3448,7 +3448,7 @@ td .bl-file-approval{margin-left:6px}
 .bl-ticket-nav .bl-icon-button:disabled{opacity:.4;cursor:default}
 .bl-ticket-nav .bl-mono{font-size:11px;color:var(--ink-3)}
 
-/* Backline AI: the chat panel and its setup cards (docs/tdr/0250). Tokens only. */
+/* Backline AI: the chat panel and its setup cards (docs/tdr/0254). Tokens only. */
 .bl-ask{display:inline-flex;align-items:center;gap:6px;min-height:34px;font-weight:600}
 .bl-ask svg{width:14px;height:14px;color:var(--mint-deep)}
 .bl-chat{position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(420px,100vw);display:flex;flex-direction:column;background:var(--bl-surface);border-left:1px solid var(--bl-line);box-shadow:-12px 0 32px rgba(0,0,0,.12)}

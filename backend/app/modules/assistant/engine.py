@@ -1,5 +1,5 @@
 """What Backline AI is told, how its proposed changes are read back, and the Claude API
-tool loop used when a member brings their own key (TDR-0250). The assistant only ever
+tool loop used when a member brings their own key (TDR-0254). The assistant only ever
 gets read tools; every change is a proposal a person approves."""
 
 import asyncio

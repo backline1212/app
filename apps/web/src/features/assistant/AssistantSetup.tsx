@@ -26,7 +26,7 @@ function download(filename: string, content: string) {
   window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-/** The two ways to power Backline AI (docs/tdr/0250): the member's own computer, or
+/** The two ways to power Backline AI (docs/tdr/0254): the member's own computer, or
  * their own Claude API key. Backline supplies no model. */
 export function AssistantSetup({ workspace }: { workspace: WorkspaceOut }) {
   const queryClient = useQueryClient();

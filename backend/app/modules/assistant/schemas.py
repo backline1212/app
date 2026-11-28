@@ -7,7 +7,7 @@ from app.core.text import Trimmed
 from app.modules.comments.schemas import Priority, Status
 
 # "connector": an agent on the member's own computer answers. "api": Backline calls the
-# Claude API with the member's own key. Backline supplies no model either way (TDR-0250).
+# Claude API with the member's own key. Backline supplies no model either way (TDR-0254).
 Engine = Literal["connector", "api"]
 AssistantModel = Literal["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
 DEFAULT_MODEL: AssistantModel = "claude-opus-5-5"

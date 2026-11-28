@@ -5393,7 +5393,7 @@ database migration, or production deployment is claimed.
   `backline_comment` removed from the address.
 - ruff, mypy, types regenerated, widget build/lint/typecheck, web lint/typecheck.
 
-# 2026-11-28: Backline AI assistant (TDR-0250)
+# 2026-11-28: Backline AI assistant (TDR-0254)
 
 - Real Claude Code through the connector, headless Edge, ruff, mypy, web lint/typecheck/build.
 - Open: a live Claude API answer; removing the built-in Groq buttons; Anthropic approval

@@ -378,7 +378,7 @@ async def submit_fix(
         viewer=actor.session,
         action="comment:update_status",
     )
-    # A late report must not silently reopen finished work (TDR-0250).
+    # A late report must not silently reopen finished work (TDR-0254).
     if thread.comment.status in ("resolved", "wont_fix"):
         raise ConflictError(
             f"{ticket_label(thread.comment)} is already closed. Reopen it before reporting a fix."

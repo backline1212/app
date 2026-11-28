@@ -1,4 +1,4 @@
-"""Backline AI (TDR-0250): a private chat per member per workspace. A message waits as
+"""Backline AI (TDR-0254): a private chat per member per workspace. A message waits as
 `pending` until one of the member's own engines claims it - the connector on their
 computer, or the worker using their Claude API key - and any change in the answer waits
 for the member's approval."""

@@ -85,7 +85,7 @@ class WorkerSettings:
         sweep_storage_reservations_job,
         purge_closed_workspaces_job,
         send_renewal_reminders_job,
-        # One try: a retry would spend the member's API credit twice (TDR-0250).
+        # One try: a retry would spend the member's API credit twice (TDR-0254).
         func(answer_assistant_message_job, max_tries=1),
     ]
     # Browser renders are limited separately to BROWSER_SLOTS at a time

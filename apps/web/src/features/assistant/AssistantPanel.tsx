@@ -43,7 +43,7 @@ function ActionCard({ action, busy, onDecide }: { action: assistantApi.Assistant
   );
 }
 
-/** The member's private chat with Backline AI (docs/tdr/0250). Answers come from their
+/** The member's private chat with Backline AI (docs/tdr/0254). Answers come from their
  * own computer or their own Claude API key, so the panel polls while one is pending,
  * showing the answer as far as it has been written.
  * It sits beside the page rather than over it as a dialog, so the work stays usable. */
