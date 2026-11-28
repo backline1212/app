@@ -1,5 +1,28 @@
 # Delivery and verification ledger
 
+## 2026-11-29: Consolidated branch — redesign + AI + mobile + preview
+
+`feat/final-consolidated` combines four independent work streams onto one branch
+off `main`: the chosen redesign (which already carried the two open design-review
+PRs and the integrations page), the Backline AI assistant (TDR-0250/0254), phone
+and tablet review (TDR-0253), and the preview/widget fixes (TDR-0255 through 0258).
+
+Merge conflicts resolved:
+- `CommentDetail.tsx` (AI vs mobile): kept mobile's layout refactor (the `tools`
+  variable and touch sheet) and re-applied the AI change that replaces the old
+  `draft`/`suggestReply` mechanism with the `openAssistant` panel. The old
+  reply-suggestion state and UI are gone, matching the AI branch's intent.
+- `backline.css`, `06-delivery.md` (additive): both sides kept.
+- `packages/types/openapi.json`/`.ts` auto-merged; both the `/assistant` and the
+  `discover-pages`/`pages/bulk` endpoints are present and the JSON is valid.
+  Regenerate against a running backend before release to confirm.
+
+Verified: monorepo lint + typecheck + build (12/12 tasks), backend Ruff, mypy
+(254 source files). Workspace-scoping audit reports only the pre-existing
+`extension_tokens/repository.py:99`, untouched by this work. Not verified: browser
+acceptance of the combined screens, end-to-end assistant/worker runs, generated
+types regeneration against a live backend. No test suite added or run (AGENTS.md).
+
 ## 2026-10-24: Combined component smoke gate (TDR-0145)
 
 The read-only post-deploy command now optionally checks the web alias's
