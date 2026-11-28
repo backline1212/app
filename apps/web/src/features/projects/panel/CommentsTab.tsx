@@ -13,6 +13,7 @@ import { commentLanes } from "./comments/lanes";
 import { STATUS_META, commentBrowser, commentDeviceType } from "./comments/types";
 import { ViewOptionsBar } from "./comments/ViewOptionsBar";
 import { useCommentFilters } from "./comments/useCommentFilters";
+import type { TouchPanel } from "../../assets/TouchReview";
 
 interface CommentsTabProps {
   projectId: string;
@@ -26,6 +27,8 @@ interface CommentsTabProps {
   /** A pin clicked in the canvas (or a BugHunt AI finding): open that comment here. */
   openCommentRequest?: { commentId: string; nonce: number } | null;
   onOpenRequestHandled?: (nonce: number) => void;
+  /** Phone and tablet file review: the list covers the file on screen only. */
+  touch?: TouchPanel;
 }
 
 export function CommentsTab({
@@ -37,6 +40,7 @@ export function CommentsTab({
   onMovePin,
   openCommentRequest,
   onOpenRequestHandled,
+  touch,
 }: CommentsTabProps) {
   const commentsQuery = useQuery({
     queryKey: qk.projectComments(projectId),
@@ -84,7 +88,10 @@ export function CommentsTab({
   } = useCommentFilters();
 
   const allThreads = useMemo(() => (comments ?? []).filter((c) => !c.parent_id), [comments]);
-  const lostCount = allThreads.filter((c) => c.recovery_status !== "ok" && !["resolved", "wont_fix"].includes(c.status)).length;
+  // On a phone or tablet the list is for the file on screen, like the count on the bar;
+  // another file's comments are found by opening that file.
+  const listedThreads = useMemo(() => touch && currentPageId ? allThreads.filter((c) => c.page_id === currentPageId) : allThreads, [touch, currentPageId, allThreads]);
+  const lostCount = listedThreads.filter((c) => c.recovery_status !== "ok" && !["resolved", "wont_fix"].includes(c.status)).length;
 
   // Replies (parent_id set) share the same flat list as top-level comments - grouped
   // here for the reply-count badge and the thread view, the same way BoardPage's own
@@ -121,7 +128,7 @@ export function CommentsTab({
     });
   }
 
-  const filteredThreads = allThreads.filter((c) => {
+  const filteredThreads = listedThreads.filter((c) => {
     if (hideResolved && c.status === "resolved") return false;
     if (activeStatus && c.status !== activeStatus) return false;
     if (layerFilter !== "all" && c.layer !== layerFilter) return false;
@@ -194,16 +201,18 @@ export function CommentsTab({
         nav={nav}
         onShowOnPage={(commentId) => onRevealComment?.(commentId)}
         onMovePin={onMovePin}
+        touch={touch}
       />
     );
   }
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className={`flex flex-col gap-3 p-4${touch ? " bl-touch-comments" : ""}`}>
       <p className="bl-cm-count">
-        {filteredThreads.length === allThreads.length
-          ? `${allThreads.length} ${allThreads.length === 1 ? "comment" : "comments"}`
-          : `${filteredThreads.length} of ${allThreads.length} comments`}
+        {filteredThreads.length === listedThreads.length
+          ? `${listedThreads.length} ${listedThreads.length === 1 ? "comment" : "comments"}`
+          : `${filteredThreads.length} of ${listedThreads.length} comments`}
+        {touch && currentPageId && <span>on this file</span>}
         {/* A status that arrives in a link still applies, and says so. */}
         {activeStatus && (
           <span className="bl-tfil-chip">
@@ -214,7 +223,7 @@ export function CommentsTab({
       </p>
 
       <FilterSortBar
-        allThreads={allThreads}
+        allThreads={listedThreads}
         members={members}
         sortOrder={sortOrder}
         setSortOrder={setSortOrder}
@@ -238,6 +247,7 @@ export function CommentsTab({
         setHideResolved={setHideResolved}
         groupBy={groupBy}
         setGroupBy={setGroupBy}
+        hidePageOnly={Boolean(touch)}
       />
 
       {(lostCount > 0 || lostOnly) && (
@@ -251,7 +261,7 @@ export function CommentsTab({
         isLoading={commentsQuery.isLoading}
         isError={commentsQuery.isError}
         onRetry={() => commentsQuery.refetch()}
-        allThreads={allThreads}
+        allThreads={listedThreads}
         filteredThreads={filteredThreads}
         sortedThreads={sortedThreads}
         groupBy={groupBy}

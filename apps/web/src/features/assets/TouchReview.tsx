@@ -3,6 +3,14 @@ import { CommentsIcon, PointerIcon } from "../projects/panel/icons";
 
 export type ReviewTool = "view" | "comment" | "draw";
 
+/** What the team's side panel needs on a phone or tablet. Without it the panel is the desktop one. */
+export interface TouchPanel {
+  /** Set when the panel slides up, so it can show its grab handle. */
+  sheet?: { full: boolean; onFull: (full: boolean) => void };
+  /** Starts moving a pin on the file by tapping its new spot. */
+  onMovePin?: (commentId: string) => void;
+}
+
 /** The docked bottom bar of the phone and tablet file review. */
 export function TouchReviewBar({ tool, canComment, locked, count, commentsOpen, onTool, onComments }: {
   tool: ReviewTool;

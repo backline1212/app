@@ -27,9 +27,23 @@ The approved design and clickable prototype are in the Backline-design repositor
   widget limit from 40KB to 60KB gzipped for the website step; this change does not touch the
   widget.
 
+## Added 2026-11-28: the team's panel on files
+
+- A thread reads as ticket rows: the first message, then status, assignee and visibility, then
+  replies, with "Mark resolved" or "Reopen" under them.
+- Waiting on, tags, due date, priority, file, tracker links, "Write a reply for me", "Turn into a
+  dev task", "Send to tracker" and "Move pin" sit under the thread's "More".
+- The reply bar stays at the bottom: text, then attach, voice note, visibility and "Post reply".
+  "Copy reply text" appears only when a save is unconfirmed.
+- The panel has the swipe handle when it slides up.
+- The comment list covers the file on screen, matching the count on the bar. Desktop still lists
+  every file's comments with its "current page only" choice.
+- A phone held sideways gives the panel the full height and up to 360px of width.
+- This applies to image and PDF review only. The website review screen passes no touch setting,
+  so its panel is unchanged until the website step.
+
 ## Consequences
 
 - No API or data change. Desktop behaviour is unchanged.
-- Still to do: ticket rows in the team's thread, swipe on the team's panel, the website review
-  for clients (including the desktop comment list) and for the team, and checks on real
-  devices.
+- Still to do: the website review for clients (including the desktop comment list) and for the
+  team, and checks on real devices.

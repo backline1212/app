@@ -8,6 +8,8 @@ export interface ViewOptionsBarProps {
   setHideResolved: (value: boolean) => void;
   groupBy: CommentGrouping;
   setGroupBy: (groupBy: CommentGrouping) => void;
+  /** The list is already limited to the page on screen. */
+  hidePageOnly?: boolean;
 }
 
 export function ViewOptionsBar({
@@ -18,11 +20,12 @@ export function ViewOptionsBar({
   setHideResolved,
   groupBy,
   setGroupBy,
+  hidePageOnly,
 }: ViewOptionsBarProps) {
   return (
-    <div className="flex flex-col gap-3 border-b pb-3" style={{ borderColor: "var(--line-soft)" }}>
+    <div className="bl-view-options flex flex-col gap-3 border-b pb-3" style={{ borderColor: "var(--line-soft)" }}>
       <div className="flex flex-col gap-2">
-        <label
+        {!hidePageOnly && <label
           className="bl-check"
           style={!currentPageId ? { color: "var(--ink-4)" } : undefined}
           title={currentPageId ? undefined : "Load a page in the canvas first"}
@@ -34,7 +37,7 @@ export function ViewOptionsBar({
             onChange={(event) => setCurrentPageOnly(event.target.checked)}
           />
           Show comments on current page only
-        </label>
+        </label>}
         <label className="bl-check">
           <input
             type="checkbox"

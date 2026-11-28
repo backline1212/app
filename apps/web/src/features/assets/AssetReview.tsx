@@ -23,7 +23,7 @@ import { ArrowLeftIcon, CheckCircleIcon, CommentsIcon, PointerIcon, ShareIcon, Z
 import type { Schemas } from "@backline/types";
 import { nameInitials } from "../../lib/initials";
 import { readTouchLayout, useKeyboardInset, useTouchLayout } from "../../lib/use-touch-layout";
-import { type ReviewTool, SheetHandle, TouchReviewBar } from "./TouchReview";
+import { type ReviewTool, SheetHandle, type TouchPanel, TouchReviewBar } from "./TouchReview";
 import "../../styles/review-touch.css";
 
 type Comment = Schemas["CommentOut"];
@@ -34,6 +34,8 @@ export interface AssetSidePanelContext {
   selectedCommentId: string | null;
   onRevealComment: (commentId: string) => void;
   openCommentRequest: { commentId: string; nonce: number } | null;
+  /** Set on phones and tablets only. */
+  touch?: TouchPanel;
 }
 
 const ZOOM_MIN = 0.25;
@@ -758,6 +760,10 @@ export function AssetReview({
     selectedCommentId: selected || null,
     onRevealComment: (commentId) => { if (!keepDraft() && asset && fileThreads.some(c => c.id === commentId)) changeLocation(asset, page, commentId); },
     openCommentRequest,
+    touch: touch ? {
+      sheet: sideLayout ? undefined : { full: sheetFull, onFull: setSheetFull },
+      onMovePin: canEdit && !earlierVersion && !hasDraft ? startMovePin : undefined,
+    } : undefined,
   });
   const statusText = !asset ? (assets.isLoading ? "Loading files…" : "No file open")
     : mediaFailure && !mediaReady ? `${asset.filename} couldn't be shown — comments are still available`
@@ -783,6 +789,11 @@ export function AssetReview({
     setTouchMenu(null);
     if (keepDraft()) return;
     setParams(previous => { const next = new URLSearchParams(previous); next.set("panel", panel); return next; }, { replace: true });
+  }
+  /** The panel closes so the whole file can be tapped for the pin's new spot. */
+  function startMovePin(commentId: string) {
+    setTouchMenu(null); setMovingPin(commentId); setDrawTool(false); setCommentMode(true);
+    if (renderSidePanel) openTeamPanel("closed"); else setGuestPanelOpen(false);
   }
   // x and swipe down: an empty comment is dropped, anything written is kept to resume.
   function closeComposer() {
@@ -823,7 +834,7 @@ export function AssetReview({
       {touch && <button type="button" className="bl-touch-more" aria-label="More" aria-expanded={touchMenu === "more"} onClick={() => setTouchMenu(menu => menu === "more" ? null : "more")}>•••</button>}
       <div className="bl-review-header-tools">
         {touch && <div className="bl-touch-menu-items">
-          {selectedComment && canEdit && !earlierVersion && <button type="button" disabled={hasDraft} onClick={() => { setTouchMenu(null); setMovingPin(selectedComment.id); setDrawTool(false); setCommentMode(true); if (renderSidePanel) openTeamPanel("closed"); else setGuestPanelOpen(false); }}>Move pin</button>}
+          {selectedComment && canEdit && !earlierVersion && <button type="button" disabled={hasDraft} onClick={() => startMovePin(selectedComment.id)}>Move pin</button>}
           <button type="button" disabled={!asset} onClick={() => { setTouchMenu(null); setRotation(r => (r + 90) % 360); }}>Rotate file</button>
           {project && <button type="button" disabled={hasDraft} onClick={() => { setTouchMenu(null); setShowFiles(true); }}>Manage files</button>}
           {renderSidePanel && ([["details", "Details"], ["mcp", "MCP"], ["integrations", "Integrations"]] as const).map(([id, label]) => <button key={id} type="button" disabled={hasDraft} onClick={() => openTeamPanel(id)}>{label}</button>)}

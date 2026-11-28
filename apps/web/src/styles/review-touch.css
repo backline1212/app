@@ -44,7 +44,7 @@
 .bl-touch.is-files-open .bl-review-pagebar{z-index:90}
 .bl-touch.is-files-open .bl-review-page-tabs{position:fixed;z-index:90;right:0;bottom:0;left:0;display:flex;max-height:70dvh;flex-direction:column;overflow:auto;padding:8px 8px calc(12px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;background:var(--bl-surface)}
 .bl-touch.is-files-open .bl-review-page-tabs>[role="tab"]{width:100%;min-height:48px;flex:none;justify-content:flex-start}
-.bl-touch.is-files-open .bl-review-page-tabs>select{min-height:44px}
+.bl-touch.is-files-open .bl-review-page-tabs>select{width:100%;min-height:44px;flex:none}
 .bl-touch.is-side.is-files-open .bl-review-page-tabs{top:0;right:auto;width:320px;max-height:none;border-radius:0}
 .bl-touch .bl-asset-version{min-height:44px;margin-left:8px}
 .bl-touch .bl-asset-approved,.bl-touch .bl-asset-approve,.bl-touch .bl-asset-approve-confirm{min-height:44px;margin:2px 8px}
@@ -56,7 +56,7 @@
 .bl-touch .bl-review-stage{padding:12px;touch-action:pan-x pan-y;overscroll-behavior:contain}
 .bl-touch.is-sheet.is-panel-open .bl-review-stage,.bl-touch.is-sheet.is-composing .bl-review-stage{padding-bottom:52dvh}
 .bl-touch.is-side.is-panel-open .bl-review-stage,.bl-touch.is-side.is-composing .bl-review-stage{padding-right:332px}
-.bl-touch-phoneLand.is-panel-open .bl-review-stage,.bl-touch-phoneLand.is-composing .bl-review-stage{padding-right:312px}
+.bl-touch-phoneLand.is-panel-open .bl-review-stage,.bl-touch-phoneLand.is-composing .bl-review-stage{padding-right:calc(min(360px,48vw) + 12px)}
 .bl-touch.bl-asset-workspace .bl-asset-sheet{touch-action:pan-x pan-y}
 .bl-touch.bl-asset-workspace.is-draw .bl-asset-sheet.commenting{touch-action:none}
 .bl-touch.bl-asset-workspace .bl-asset-pin::before{content:"";position:absolute;inset:-11px}
@@ -86,6 +86,8 @@
 .bl-touch-phoneLand .bl-touch-bar button{min-height:44px;flex-direction:row;gap:6px;font-size:12px}
 .bl-touch-phoneLand .bl-touch-bar em{position:static}
 .bl-touch-phoneLand .bl-review-statusbar{bottom:calc(52px + env(safe-area-inset-bottom))}
+/* Side by side, so zoom and PDF pages don't stack over most of the file. */
+.bl-touch-phoneLand .bl-review-status-controls{flex-direction:row;align-items:center}
 
 /* ── Panels: slide up (upright) or at the side (sideways) ─────────────── */
 .bl-touch .bl-review-panel-rail{display:none}
@@ -95,10 +97,12 @@
 .bl-touch.is-sheet.is-sheet-full .bl-review-drawer{height:calc(100dvh - var(--bl-kb,0px) - 8px)}
 .bl-touch.is-side .bl-review-sidepanel{inset:0 0 0 auto;flex-direction:row;width:auto;height:100%;max-height:none}
 .bl-touch.is-side .bl-review-drawer{width:340px;height:100%;border-top:0;border-left:1px solid var(--line)}
-.bl-touch-phoneLand .bl-review-drawer{width:320px}
-.bl-touch.is-side.bl-touch-phoneLand .bl-review-drawer{width:300px}
+/* A phone held sideways has too little height between the bars: the side panel takes all of it. */
+.bl-touch.is-side.bl-touch-phoneLand .bl-review-sidepanel{position:fixed;z-index:40;top:0;bottom:var(--bl-kb,0px);height:auto}
+.bl-touch.is-side.bl-touch-phoneLand .bl-review-drawer{width:min(360px,48vw)}
 .bl-touch-handle{display:grid;width:100%;height:24px;flex:none;place-items:center;border:0;background:none;touch-action:none}
 .bl-touch-handle i{width:38px;height:4px;border-radius:2px;background:var(--line)}
+.bl-touch .bl-touch-handle{min-height:44px}
 .bl-touch .bl-review-drawer-close{width:44px;height:44px}
 
 .bl-touch .bl-touch-filter{display:inline-flex;align-self:flex-start;margin:10px 10px 0;padding:2px;border-radius:5px;background:var(--paper)}
@@ -119,7 +123,7 @@
 .bl-touch.is-sheet .bl-asset-composer{top:auto!important;right:0;bottom:var(--bl-kb,0px);left:0!important;width:100%;height:auto;max-height:min(70dvh,calc(100dvh - var(--bl-kb,0px) - 60px));border-width:1px 0 0;border-radius:14px 14px 0 0}
 .bl-touch.is-sheet.is-sheet-full .bl-asset-composer{height:calc(100dvh - var(--bl-kb,0px) - 8px);max-height:none}
 .bl-touch.is-side .bl-asset-composer{top:0!important;right:0;bottom:var(--bl-kb,0px);left:auto!important;width:340px;max-height:none;border-width:0 0 0 1px;border-radius:0}
-.bl-touch.is-side.bl-touch-phoneLand .bl-asset-composer{width:300px}
+.bl-touch.is-side.bl-touch-phoneLand .bl-asset-composer{width:min(360px,48vw)}
 /* A tablet keeps the top and bottom bars in reach beside the new-comment panel. */
 .bl-touch.is-side.bl-touch-tabLand .bl-asset-composer{top:54px!important;bottom:max(var(--bl-kb,0px),calc(59px + env(safe-area-inset-bottom)))}
 .bl-touch .bl-asset-composer-head{background:var(--bl-surface);color:var(--ink);border-bottom:1px solid var(--line-soft);border-radius:0}
@@ -127,7 +131,79 @@
 .bl-touch .bl-asset-composer-close{width:44px;height:44px;color:var(--ink)}
 .bl-touch .bl-asset-composer .cp-tag{height:44px;border-radius:3px;padding:0 14px;font-size:13px}
 .bl-touch .bl-asset-visibility button{min-height:44px}
+/* A tapped button keeps the hover style on touch, which hid which choice was made. */
+.bl-touch .bl-asset-visibility button[aria-pressed="true"]:not(:disabled){background:var(--ink);color:var(--bl-invert-fg)}
 .bl-touch .bl-asset-composer .cp-foot{position:sticky;bottom:0;justify-content:flex-end;margin-top:auto;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--bl-surface)}
 .bl-touch .bl-asset-composer .cp-cancel{min-height:44px}
 .bl-touch .bl-asset-composer .cp-post{min-height:44px;padding:0 18px;background:#69DEB2;color:#0B0B0B}
 .bl-touch .bl-asset-composer-ctx{display:none}
+
+/* A phone held sideways: a wider, tighter new-comment panel, so tags, visibility and
+   attach are in view without scrolling. */
+.bl-touch-phoneLand .bl-asset-composer-head{min-height:44px;padding-top:0;padding-bottom:0}
+.bl-touch-phoneLand .bl-asset-composer fieldset{gap:6px;padding:6px 10px}
+.bl-touch-phoneLand .bl-asset-composer textarea.bl-input{height:48px;min-height:48px}
+.bl-touch-phoneLand .bl-asset-composer .cp-lbl{display:none}
+.bl-touch-phoneLand .bl-asset-composer .cp-sec{margin:0;padding:0}
+.bl-touch-phoneLand .bl-asset-composer .cp-tags{gap:4px}
+.bl-touch-phoneLand .bl-asset-composer .cp-tag{padding:0 9px;font-size:12.5px}
+.bl-touch-phoneLand .bl-asset-composer-files{margin:0;padding-top:0;padding-bottom:0}
+.bl-touch-phoneLand .bl-asset-composer .cp-foot{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+.bl-touch .bl-asset-composer-files .bl-cd-shot-add{min-height:44px;font-size:12.5px}
+
+/* ── Team panel: comment list ─────────────────────────────────────────── */
+.bl-touch .bl-touch-comments{gap:8px;padding:10px 12px}
+.bl-touch .bl-touch-comments .bl-view-options{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px}
+.bl-touch .bl-touch-comments .bl-view-options label{min-height:44px}
+.bl-touch .bl-touch-comments .bl-view-options select,.bl-touch .bl-touch-comments .bl-review-control{min-height:44px}
+
+/* ── Team panel: one comment as ticket rows ───────────────────────────── */
+/* One head: the detail's own, with the drawer's close button over its right end. */
+.bl-touch .bl-review-drawer{position:relative}
+.bl-touch .bl-review-drawer:has(.bl-cd)>.bl-review-drawer-head{position:absolute;z-index:2;top:0;right:0;min-height:48px;padding:0 4px;border:0}
+.bl-touch.is-sheet .bl-review-drawer:has(.bl-cd)>.bl-review-drawer-head{top:44px}
+.bl-touch .bl-review-drawer:has(.bl-cd)>.bl-review-drawer-head h2{display:none}
+.bl-touch .bl-cd{height:100%;min-height:0;overflow-y:auto}
+.bl-touch .bl-cd-head{min-height:48px;padding:0 52px 0 10px}
+.bl-touch .bl-cd-back{min-height:44px;min-width:44px;white-space:nowrap}
+.bl-touch .bl-cd-nav button{min-width:36px;min-height:44px}
+.bl-touch .bl-cd-nav>span{white-space:nowrap}
+.bl-touch .bl-cd-layer-toggle,.bl-touch .bl-cd-id{display:none}
+.bl-touch .bl-cd-scroll{display:flex;min-height:72px;flex-direction:column}
+.bl-touch .bl-cd-scroll>*{flex:none}
+.bl-touch .bl-cd-msgs{overflow:visible;padding:12px 14px}
+.bl-touch .bl-cd-msgs:empty{display:none}
+.bl-touch .bl-cd-meta{gap:4px;margin:0 12px;padding:4px 10px;border:1px solid var(--line);border-radius:3px}
+.bl-touch .bl-cd-meta:not(.is-more) .is-extra{display:none}
+.bl-touch .bl-cd-fields{gap:4px}
+.bl-touch .bl-cd-row{min-height:44px}
+.bl-touch .bl-cd-status,.bl-touch .bl-cd-pick,.bl-touch .bl-cd-date,.bl-touch .bl-cd-prio-b,.bl-touch .bl-cd-page,.bl-touch .bl-cd-move-pin,.bl-touch .bl-cd-tool{min-height:44px}
+.bl-touch .bl-cd-pick{border-color:var(--line)}
+.bl-touch .bl-cd-tag.is-act{height:44px}
+.bl-touch .bl-cd-tag-add{width:44px;height:44px}
+.bl-touch .bl-cd-prio-b{padding:0 12px;font-size:11px}
+.bl-touch .bl-cd-seg{display:inline-flex;padding:2px;border-radius:5px;background:var(--paper)}
+.bl-touch .bl-cd-seg button{min-height:40px;padding:0 10px;border:0;border-radius:3px;background:none;color:var(--ink-3);font-size:12.5px;font-weight:500}
+.bl-touch .bl-cd-seg button[aria-pressed="true"]{background:var(--bl-surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+:root.dark .bl-touch .bl-cd-seg button[aria-pressed="true"]{background:var(--line)}
+.bl-touch .bl-cd-meta .bl-cd-tools{margin:4px 0}
+.bl-touch .bl-cd-more{width:100%;min-height:44px;flex:none;border:0;background:none;color:var(--ink);font-size:12.5px;font-weight:600}
+.bl-touch .bl-cd-own{justify-self:start;min-height:44px}
+
+/* The reply bar: text first, then attach, voice, visibility and send on one line. */
+.bl-touch .bl-cd-reply{display:flex;max-height:60%;flex-wrap:wrap;align-items:center;gap:6px;overflow-y:auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+.bl-touch .bl-cd-reply>*{width:100%;margin:0}
+.bl-touch .bl-cd-reply textarea.bl-cd-textarea{height:auto;min-height:44px;max-height:30dvh;font-size:16px}
+.bl-touch .bl-cd-reply .bl-comment-popover{top:auto!important;bottom:100%}
+.bl-touch .bl-cd-reply .bl-review-menu-row{min-height:44px}
+.bl-touch .bl-cd-shots{width:auto;gap:6px}
+.bl-touch .bl-cd-actions{width:auto;flex:1;justify-content:flex-end;gap:6px}
+.bl-touch .bl-cd-shots .bl-cd-shot-add{height:44px;min-width:44px;justify-content:center;gap:0;padding:0 10px}
+.bl-touch .bl-cd-shots .bl-cd-shot-add:not(.is-recording){font-size:0}
+.bl-touch .bl-cd-shots .bl-cd-shot-add span{display:none}
+.bl-touch .bl-cd-shots .bl-cd-shot-add svg{width:17px;height:17px}
+.bl-touch .bl-cd-actions .bl-cd-layer{order:-1;min-height:44px;margin:0;font-size:12.5px}
+.bl-touch .bl-cd-actions .bl-button{min-height:44px;white-space:nowrap}
+.bl-touch .bl-cd-reply>button.bl-quiet{min-height:44px}
+/* Pickers open outside the review screen, at the end of the page. */
+body:has(.bl-touch) .bl-comment-popover .bl-review-menu-row,body:has(.bl-touch) .bl-cd-send-menu button{min-height:44px;font-size:13px}

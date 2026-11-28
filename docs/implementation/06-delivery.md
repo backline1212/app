@@ -5460,3 +5460,17 @@ database migration, or production deployment is claimed.
   desktop: layout, comment, kept draft, draw, pinch zoom, file switch.
 - Not verified: real iPhone, iPad or Android devices, the on-screen keyboard, PDF files, the
   team's signed-in view, against a real API, screen readers, apps/e2e.
+
+# 2026-11-28: Team thread, PDF and version checks on phone and tablet (TDR-0253)
+
+- Web typecheck, lint and build.
+- Edge with made-up API data at four phone and tablet sizes, 469 checks: client and team image
+  review (status, assignee, visibility, reply, resolve, More, move pin, swipe, new team-only
+  comment, project tabs), a three-page PDF, an earlier file version, the app-build picker, and
+  desktop.
+- Desktop page structure of the team and client file screens matches the earlier commit, apart
+  from two unstyled class names.
+- Not verified: real iPhone, iPad or Android devices, the on-screen keyboard, voice notes,
+  against a real API, viewer and commenter roles beyond a viewer's read-only thread, screen
+  readers, apps/e2e. In the simulated browser a tap made within about half a second of swiping
+  the panel closed did not register.

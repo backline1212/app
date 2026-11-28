@@ -928,6 +928,7 @@ export function ProjectOverviewPage() {
             selectedCommentId={panel.selectedCommentId}
             onRevealComment={panel.onRevealComment}
             openCommentRequest={panel.openCommentRequest}
+            touch={panel.touch}
           />
         )}
       />
