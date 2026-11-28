@@ -5406,3 +5406,12 @@ database migration, or production deployment is claimed.
 - Not verified: a real Slack, Jira or GitHub connection, invitation email delivery, a client comment
   through a review link, file-type projects from the setup list, viewer and commenter roles on the
   comment rows, screen readers, browsers other than Edge, and the apps/e2e suite.
+
+# 2026-11-28: Remove sample projects; empty workspaces stay empty (TDR-0246)
+
+- `scripts.remove_sample_projects` on a local copy of the development database with `--keep-files`:
+  dry-run 52, none skipped; applied 52 (projects 118 to 66, comments 272 to 116, no sample-guest
+  comments left); a second dry-run finds none. Real projects unchanged.
+- web lint, typecheck and build; backend ruff and mypy.
+- Not verified: the script without `--keep-files` (stored file removal), and the empty workspace
+  view for a member who cannot create projects.

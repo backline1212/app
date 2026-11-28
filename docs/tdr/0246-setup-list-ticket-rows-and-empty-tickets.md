@@ -14,10 +14,15 @@ ticket page header, and a quiet setup list on the dashboard in place of the Get 
 
 ### New workspaces start empty (amends F7 and TDR-0236)
 
-- `create_workspace` no longer seeds the Example Project. Workspaces that already have one keep
-  it, and the code that reads and marks legacy sample projects is unchanged.
-- While a workspace has no projects at all, an owner or admin sees only the page header and the
-  setup list: no waiting list, filters or "new project" card.
+- `create_workspace` no longer seeds the Example Project.
+- Workspaces that already have one are cleared with
+  `python -m scripts.remove_sample_projects` (dry-run by default). It removes only untouched
+  samples, with their comments, review link, files and activity entries, and reports any that
+  gained later work. Removal is permanent, so each environment runs it deliberately, after a
+  backup and after `migrate_mark_sample_projects`.
+- While a workspace has no projects at all, the page shows only its header: no waiting list,
+  filters or "new project" card. An owner or admin also gets the setup list; others see
+  "No projects yet".
 
 ### Setup list
 
@@ -53,6 +58,8 @@ No API or schema change.
 ## Consequences
 
 - New owners no longer have example comments to explore before adding a project.
+- Removing samples deletes their audit entries too, an exception to the retention rule for
+  project deletion.
 - First feedback still counts any comment on a real project, including the team's own. Counting
   only client comments needs a new value from the API.
 - Old `?display=compact` links open the normal list.

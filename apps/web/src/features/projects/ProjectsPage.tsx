@@ -180,9 +180,9 @@ export function ProjectsPage() {
   const newFromClients = summary.data?.new_from_clients ?? 0;
   const fullyResolved = (projects.data ?? []).filter((p) => !p.archived_at && (stats.get(p.id)?.total ?? 0) > 0 && stats.get(p.id)?.resolved === stats.get(p.id)?.total).map((p) => p.name);
 
-  // A workspace with no projects at all shows the setup list and nothing else: no empty
-  // sections, filters or "new project" card around it (TDR-0246).
-  const setupOnly = canCreateProject && !archived && !search && type === "all" && !clientFilter && projects.data?.length === 0;
+  // A workspace with no projects at all stays empty: no waiting list, filters or "new
+  // project" card, only the setup list for whoever can add one (TDR-0246).
+  const noProjects = !archived && !search && type === "all" && !clientFilter && projects.data?.length === 0;
 
   function projectCard(p: api.ProjectOut) {
     const s = stats.get(p.id);
@@ -291,7 +291,11 @@ export function ProjectsPage() {
         />
       )}
 
-      {!archived && !setupOnly && (
+      {noProjects && !canCreateProject && (
+        <div className="bl-empty"><EmptyArt kind="projects" /><h2>No projects yet</h2><p>Projects you are given access to appear here.</p></div>
+      )}
+
+      {!archived && !noProjects && (
         <WaitingOnYou
           workspaceId={workspace.id}
           workspaceSlug={workspace.slug}
@@ -303,7 +307,7 @@ export function ProjectsPage() {
         />
       )}
 
-      {!setupOnly && <>
+      {!noProjects && <>
       <div className="bl-tabs" aria-label="Project types">{[['all', 'All projects'], ['website', 'Website'], ['webapp', 'Web App'], ['mobile', 'Mobile App'], ['image', 'Images'], ['pdf', 'PDF']].map(([key, label]) => <button key={key} aria-pressed={type === key} onClick={() => filter("type", key)}>{label}<span className="bl-count">{(projects.data ?? []).filter((p) => Boolean(p.archived_at) === archived && (key === "all" || projectKind(p) === key)).length}</span></button>)}</div>
 
       <>
