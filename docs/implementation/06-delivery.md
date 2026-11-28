@@ -5446,3 +5446,9 @@ database migration, or production deployment is claimed.
 - Edge screenshots of each changed screen with made-up API data; copy-link completes the
   setup step.
 - Not verified: against a real API, other browsers, screen readers, apps/e2e.
+
+# 2026-11-28: Second round of the preview design review (TDR-0251)
+
+- Web typecheck, lint and build on the combined branch.
+- Edge with made-up API data: setup tick, integration cards, tabs and search.
+- Not verified: against a real API, other browsers, screen readers, apps/e2e.
