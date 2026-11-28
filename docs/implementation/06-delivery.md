@@ -5474,3 +5474,13 @@ database migration, or production deployment is claimed.
   request only when a different page loads.
 - Web and widget typecheck, lint and build; extension typecheck.
 - Not verified: real devices, other browsers, phones, the deployed site.
+
+# 2026-11-29: Page finder and bulk page add (TDR-0258)
+
+- Local API with a temporary database, real sites: 182 pages (minutecreative.com), 63
+  (python.org) and the 5,000 limit (vercel.com) in 2 to 5 seconds; private and unknown
+  addresses refused; sign-in and workspace checks held; five new pages added, and none on a
+  repeat; another site refused; the rate limit answered 429.
+- Backend ruff and mypy; API types regenerated (additions only). The workspace-scope check
+  reports only `extension_tokens/repository.py:99`, which this branch does not touch.
+- Not verified: a deployed environment, a project move at the same time.
