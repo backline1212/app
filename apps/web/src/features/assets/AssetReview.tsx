@@ -811,7 +811,7 @@ export function AssetReview({
     else setGuestPanelOpen(open => !open);
   }
 
-  const touchClass = touch ? ` bl-touch bl-touch-${touch} ${sideLayout ? "is-side" : "is-sheet"}${drawTool ? " is-draw" : ""}${touchMenu ? ` is-${touchMenu}-open` : ""}${composerOpen ? " is-composing" : ""}${panelOpen ? " is-panel-open" : ""}${sheetFull ? " is-sheet-full" : ""}` : "";
+  const touchClass = touch ? ` bl-touch bl-touch-${touch} ${sideLayout ? "is-side" : "is-sheet"}${drawTool ? " is-draw" : ""}${touchMenu ? ` is-${touchMenu}-open` : ""}${composerOpen ? " is-composing" : ""}${panelOpen ? " is-panel-open" : ""}${sheetFull ? " is-sheet-full" : ""}${keyboardInset > 100 ? " is-kb" : ""}` : "";
 
   return <main className={`bl-review-workspace bl-asset-workspace${touchClass}`} style={touch ? { "--bl-kb": `${keyboardInset}px` } as CSSProperties : undefined}>
     <header className="bl-review-header">

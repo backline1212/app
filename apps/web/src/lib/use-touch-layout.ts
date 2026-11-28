@@ -12,8 +12,10 @@ const TABLET_MAX_WIDTH = 1400;
 
 export function readTouchLayout(): TouchLayout | null {
   if (typeof window === "undefined" || !window.matchMedia) return null;
-  // A mouse or trackpad, even beside a touch screen, keeps the desktop layout.
-  const touchOnly = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
+  // A mouse or trackpad, even beside a touch screen, keeps the desktop layout. It is told
+  // by hover: a pen also counts as a "fine" pointer, so S Pen phones and tablets would
+  // otherwise get the desktop screen.
+  const touchOnly = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-hover: hover)").matches;
   if (!touchOnly) return null;
   const width = window.innerWidth;
   const landscape = window.matchMedia("(orientation: landscape)").matches;

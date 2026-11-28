@@ -138,6 +138,30 @@
 .bl-touch .bl-asset-composer .cp-post{min-height:44px;padding:0 18px;background:#69DEB2;color:#0B0B0B}
 .bl-touch .bl-asset-composer-ctx{display:none}
 
+/* On-screen keyboard open: the approval row steps aside, and a new comment leaves a strip
+   above the panel so the pinned spot stays in view. */
+.bl-touch.is-kb .bl-review-pagebar{display:none}
+.bl-touch.is-sheet.is-kb.is-composing .bl-asset-composer{height:auto;max-height:calc(100dvh - var(--bl-kb,0px) - 150px)}
+.bl-touch.is-sheet.is-kb.is-composing .bl-review-stage{padding-bottom:calc(var(--bl-kb,0px) + 300px)}
+
+/* Held sideways with the keyboard open there is room for one line only: the text box and
+   its send button, across the screen. Everything else returns when the keyboard closes. */
+.bl-touch.is-side.bl-touch-phoneLand.is-kb .bl-asset-composer{top:auto!important;left:0!important;width:100%;flex-direction:row;align-items:center;border-width:1px 0 0}
+.bl-touch-phoneLand.is-kb .bl-asset-composer-head{display:none}
+.bl-touch-phoneLand.is-kb .bl-asset-composer fieldset{display:flex;min-width:0;flex:1;padding:4px 8px}
+.bl-touch-phoneLand.is-kb .bl-asset-composer fieldset>:not(textarea){display:none}
+.bl-touch-phoneLand.is-kb .bl-asset-composer textarea.bl-input{width:100%;height:44px;min-height:44px}
+.bl-touch-phoneLand.is-kb .bl-asset-composer .cp-foot{position:static;margin:0;padding:4px 8px;border:0}
+.bl-touch-phoneLand.is-kb .bl-asset-composer .cp-cancel{display:none}
+/* The same for a reply being typed: the team's reply bar, then a client's reply form. */
+.bl-touch.is-side.bl-touch-phoneLand.is-kb .bl-review-drawer:has(.bl-cd-reply:focus-within,.bl-asset-reply textarea:focus){width:100vw}
+.bl-touch-phoneLand.is-kb .bl-review-drawer:has(.bl-cd-reply:focus-within) :is(.bl-review-drawer-head,.bl-cd-head,.bl-cd-scroll,.bl-cd-shots){display:none}
+.bl-touch-phoneLand.is-kb .bl-cd:has(.bl-cd-reply:focus-within) .bl-cd-reply{max-height:100%;flex-wrap:nowrap;padding-top:4px;padding-bottom:4px}
+.bl-touch-phoneLand.is-kb .bl-cd-reply:focus-within>div:has(textarea){min-width:0;flex:1}
+.bl-touch-phoneLand.is-kb .bl-cd-reply:focus-within .bl-cd-actions{width:auto;flex:none;margin:0}
+.bl-touch-phoneLand.is-kb .bl-review-drawer:has(.bl-asset-reply textarea:focus) .bl-review-drawer-head{display:none}
+.bl-touch-phoneLand.is-kb .bl-asset-reply textarea.bl-input:focus{height:48px;min-height:48px}
+
 /* A phone held sideways: a wider, tighter new-comment panel, so tags, visibility and
    attach are in view without scrolling. */
 .bl-touch-phoneLand .bl-asset-composer-head{min-height:44px;padding-top:0;padding-bottom:0}
@@ -152,9 +176,15 @@
 .bl-touch .bl-asset-composer-files .bl-cd-shot-add{min-height:44px;font-size:12.5px}
 
 /* ── Team panel: comment list ─────────────────────────────────────────── */
-.bl-touch .bl-touch-comments{gap:8px;padding:10px 12px}
-.bl-touch .bl-touch-comments .bl-view-options{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px}
-.bl-touch .bl-touch-comments .bl-view-options label{min-height:44px}
+/* Two short rows of controls, so the first comment is in view on a phone's half panel. */
+.bl-touch .bl-touch-comments{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 12px}
+.bl-touch .bl-touch-comments>*{order:5;width:100%}
+.bl-touch .bl-touch-comments>div:has(>.bl-comment-popover-anchor){order:1;width:auto;padding:0;border:0}
+.bl-touch .bl-touch-comments .bl-view-options{display:contents}
+.bl-touch .bl-touch-comments .bl-view-options>label{order:2;display:flex;min-height:44px;margin-left:auto}
+.bl-touch .bl-touch-comments>.bl-cm-count{order:3;width:auto;flex:1}
+.bl-touch .bl-touch-comments .bl-view-options>div{order:4}
+.bl-touch .bl-touch-comments .bl-view-options div>label{min-height:44px}
 .bl-touch .bl-touch-comments .bl-view-options select,.bl-touch .bl-touch-comments .bl-review-control{min-height:44px}
 
 /* ── Team panel: one comment as ticket rows ───────────────────────────── */
