@@ -537,6 +537,7 @@ async def _clean_up_departed_member(
     their project entries go (TDR-0056) so rejoining starts from the defaults, and
     their MCP/extension tokens and canvas sessions for this workspace end (TDR-0228) -
     otherwise a re-invite would revive a token left on an old laptop or CI config."""
+    from app.modules.assistant.repository import AssistantRepository
     from app.modules.extension_tokens.repository import ExtensionTokenRepository
     from app.modules.mcp.repository import McpTokenRepository
     from app.modules.projects.repository import ProjectRepository
@@ -551,6 +552,8 @@ async def _clean_up_departed_member(
         await ExtensionTokenRepository(db).revoke_for_workspace_member(
             workspace_id=workspace_id, user_id=user_oid
         )
+    # Their private assistant chat and saved API key go with them (TDR-0250).
+    await AssistantRepository(db).delete_for_member(workspace_id=workspace_id, user_id=user_id)
     await GuestSessionRepository(db).end_for_workspace_member(
         workspace_id=workspace_id, member_user_id=user_id
     )

@@ -71,7 +71,7 @@ export function CurrentPlanBanner({
   if (subscription.status === "expired") {
     summary = `Your ${subscription.expired_plan_name} plan ended${periodEnd ? ` on ${formatDate(periodEnd)}` : ""}. Renew it to get its limits back.`;
   } else if (isFree) {
-    summary = "Free forever. Upgrade any time for more projects, seats and AI credits.";
+    summary = "Free forever. Upgrade any time for more projects and seats.";
   } else {
     const price = subscription.currency ? `${formatMoney(subscription.amount, subscription.currency)} ${subscription.interval === "annual" ? "a year" : "a month"}` : null;
     summary = [
@@ -125,12 +125,6 @@ export function CurrentPlanBanner({
       <div className="bl-usage-grid">
         <UsageMeter label="Active projects" used={usage.projects_used} limit={usage.projects_limit} />
         <UsageMeter label="Team seats" used={usage.members_used} limit={usage.members_limit} />
-        <UsageMeter
-          label="AI credits this month"
-          used={usage.ai_credits_used}
-          limit={usage.ai_credits_limit}
-          note={`Resets ${formatDate(usage.ai_credits_reset_at)}`}
-        />
         {usage.storage_bytes_used != null ? <UsageMeter
           label="Storage (GB)"
           used={Number((usage.storage_bytes_used / 1_000_000_000).toFixed(3))}

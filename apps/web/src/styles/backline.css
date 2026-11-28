@@ -3447,3 +3447,46 @@ td .bl-file-approval{margin-left:6px}
 .bl-ticket-nav .bl-icon-button{width:28px;height:28px}
 .bl-ticket-nav .bl-icon-button:disabled{opacity:.4;cursor:default}
 .bl-ticket-nav .bl-mono{font-size:11px;color:var(--ink-3)}
+
+/* Backline AI: the chat panel and its setup cards (docs/tdr/0250). Tokens only. */
+.bl-ask{display:inline-flex;align-items:center;gap:6px;min-height:34px;font-weight:600}
+.bl-ask svg{width:14px;height:14px;color:var(--mint-deep)}
+.bl-chat{position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(420px,100vw);display:flex;flex-direction:column;background:var(--bl-surface);border-left:1px solid var(--bl-line);box-shadow:-12px 0 32px rgba(0,0,0,.12)}
+.bl-chat>header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--bl-line)}
+.bl-chat>header h2{margin:0;font-size:14px;font-weight:700}
+.bl-chat>header small{display:block;font-size:11px;color:var(--bl-muted)}
+.bl-chat>header>div:first-child{margin-right:auto;min-width:0}
+.bl-chat-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:14px}
+.bl-chat-msg{max-width:92%;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.bl-chat-msg.is-user{align-self:flex-end;padding:9px 12px;border-radius:10px 10px 2px 10px;background:var(--bl-ink);color:var(--bl-invert-fg)}
+.bl-chat-msg.is-assistant{align-self:flex-start}
+.bl-chat-text{margin:0;white-space:pre-wrap}
+.bl-chat-wait{display:flex;align-items:center;gap:10px;margin:0;color:var(--bl-muted)}
+.bl-chat-action{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--bl-line);border-radius:6px;background:var(--bl-paper);font-size:12px}
+.bl-chat-action blockquote{margin:0;padding-left:10px;border-left:3px solid var(--bl-line);white-space:pre-wrap;color:var(--ink-2)}
+.bl-chat-action .is-client{color:var(--amber-ink);font-weight:600}
+.bl-chat-action>div{display:flex;align-items:center;gap:8px}
+.bl-chat-empty{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:300px;text-align:center;font-size:13px;color:var(--bl-muted)}
+.bl-chat-empty a,.bl-chat-note a,.bl-ai-engine a{color:var(--bl-accent-text);text-decoration:underline;text-underline-offset:3px}
+.bl-chat-note{margin:0;padding:0 14px 8px;font-size:11.5px;color:var(--bl-muted)}
+.bl-chat>form{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-top:1px solid var(--bl-line)}
+.bl-chat>form textarea{width:100%;resize:none;font-size:13px}
+.bl-chat>form>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bl-ai-engines{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:28px}
+.bl-ai-engine{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--bl-line);border-radius:5px;background:var(--bl-surface);min-width:0}
+.bl-ai-engine>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bl-ai-engine h2,.bl-ai-section-title{margin:0;font-size:15px;font-weight:600}
+.bl-ai-engine p,.bl-ai-engine li{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.bl-ai-engine ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:12px;list-style:decimal}
+.bl-ai-engine li>.bl-quiet{margin-top:6px}
+.bl-ai-engine form{display:flex;flex-wrap:wrap;gap:8px}
+.bl-ai-engine form .bl-input{flex:1;min-width:180px}
+.bl-ai-engine pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.bl-ai-connect{margin-bottom:28px;scroll-margin-top:70px;display:flex;flex-direction:column;gap:6px}
+.bl-ai-connect>p{margin:0 0 8px;font-size:12.5px;color:var(--ink-3);max-width:75ch;line-height:1.55}
+@media(max-width:800px){.bl-ask span{display:none}.bl-ai-engines{grid-template-columns:1fr}}
+.bl-review-ask-tab{color:var(--mint-deep)}
+.bl-ai-engine details{display:flex;flex-direction:column;gap:12px;font-size:12.5px}
+.bl-ai-engine summary{cursor:pointer;color:var(--bl-muted)}
+.bl-ai-engine details>*:not(summary){margin-top:12px}
+.bl-ai-engine li>.bl-button{margin-top:6px}

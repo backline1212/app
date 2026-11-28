@@ -220,7 +220,7 @@ export function ApiKeysPage() {
             Your keys <span className="bl-count">{rows.length}</span>
           </h2>
           <span>
-            API keys and <Link to={`/w/${workspace.slug}/mcp`}>MCP tokens</Link> you&apos;ve created in this workspace.
+            API keys and <Link to={`/w/${workspace.slug}/ai#connect`}>AI keys</Link> you&apos;ve created in this workspace.
           </span>
         </header>
         {loading && <LoadingScreen inline />}
@@ -235,8 +235,8 @@ export function ApiKeysPage() {
         {!loading && !loadError && rows.length === 0 && (
           <div className="bl-keys-empty">
             <EmptyArt kind="keys" />
-            <p>No keys yet. Create an API key above, or an MCP token for your coding agent on the{" "}
-              <Link to={`/w/${workspace.slug}/mcp`}>MCP server</Link> page.</p>
+            <p>No keys yet. Create an API key above, or a key for your AI tools on the{" "}
+              <Link to={`/w/${workspace.slug}/ai#connect`}>AI</Link> page.</p>
           </div>
         )}
         {rows.length > 0 && (

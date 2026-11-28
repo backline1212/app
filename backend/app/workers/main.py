@@ -16,6 +16,7 @@ from arq.connections import RedisSettings
 from sentry_sdk.integrations.arq import ArqIntegration
 
 from app.core.config import get_settings
+from app.workers.assistant import answer_assistant_message_job
 from app.workers.browser_render import render_browser_snapshot_job
 from app.workers.heartbeat import report_worker_heartbeat_job
 from app.workers.integrations import (
@@ -84,6 +85,8 @@ class WorkerSettings:
         sweep_storage_reservations_job,
         purge_closed_workspaces_job,
         send_renewal_reminders_job,
+        # One try: a retry would spend the member's API credit twice (TDR-0250).
+        func(answer_assistant_message_job, max_tries=1),
     ]
     # Browser renders are limited separately to BROWSER_SLOTS at a time
     # (browser_slots.py, TDR-0231), so this no longer has to be tiny: emails, digests,

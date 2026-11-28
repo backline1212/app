@@ -11,7 +11,7 @@ import { qk } from "../../lib/query-keys";
 import { STATUS_COLORS, STATUS_LABELS, WORKFLOW_STATUSES } from "../../lib/workflow";
 import {
   ActivityClockIcon, AssignedToMeIcon, BillingIcon, ChevronDownIcon, ClientsIcon, CloseIcon,
-  ExtensionsIcon, IntegrationsIcon, KeyIcon, McpIcon, MembersIcon, ProjectsIcon,
+  ExtensionsIcon, IntegrationsIcon, KeyIcon, MembersIcon, ProjectsIcon,
   SettingsIcon, SparklesIcon, SwitchIcon, TicketsIcon,
 } from "./sidebar-icons";
 import { type RailSection, useRailSections } from "./use-rail-sections";
@@ -106,11 +106,9 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
   const toolLinks: RailItem[] = [
     { to: `${base}/integrations`, label: "Integrations", icon: IntegrationsIcon },
     { to: `${base}/extensions`, label: "Browser extension", icon: ExtensionsIcon },
-    { to: `${base}/mcp`, label: "MCP server", icon: McpIcon },
-    // AI usage is a detail page of AI (linked from it), not a second sidebar entry.
-    { to: `${base}/ai`, label: "AI", icon: SparklesIcon, also: `${base}/usage` },
+    { to: `${base}/ai`, label: "AI", icon: SparklesIcon },
     { to: `${base}/keys`, label: "API keys", icon: KeyIcon },
-  ].map(({ also, ...item }) => ({ ...item, active: onPage(item.to) || (also !== undefined && onPage(also)) }));
+  ].map((item) => ({ ...item, active: onPage(item.to) }));
 
   const workspaceLinks: RailItem[] = [
     { to: `${base}/members`, label: "Team", icon: MembersIcon },
@@ -213,7 +211,7 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
         <div className="bl-plan-top"><span className="bl-plan-name">{subscription.data?.plan_name ?? workspace.plan.charAt(0).toUpperCase() + workspace.plan.slice(1)} plan</span><span className="bl-plan-count">{usage ? planCount(usage.projects_used, usage.projects_limit, "project") : `${data?.projects ?? "—"} project${data?.projects === 1 ? "" : "s"}`}</span></div>
         {endingSoon
           ? <p className="bl-plan-ending">{(daysLeft ?? 0) <= 1 ? "Plan ends within a day" : `Plan ends in ${daysLeft} days`}</p>
-          : <p>{usage ? `${planCount(usage.ai_credits_used, usage.ai_credits_limit, "AI credit")} this month` : "One place for your team's client reviews."}</p>}
+          : <p>{usage ? planCount(usage.members_used, usage.members_limit, "team seat") : "One place for your team's client reviews."}</p>}
         <Link onClick={onNavigate} className="bl-btn-plan" to={`${base}/billing`}>{endingSoon ? (subscription.data?.is_owner ? "Renew plan" : "See plan") : usage?.projects_limit != null && usage.projects_used >= usage.projects_limit ? "Upgrade for more projects" : "Compare plans"}</Link>
       </div>
     </footer>
