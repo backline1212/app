@@ -11,7 +11,7 @@ import { qk } from "../../lib/query-keys";
 import { STATUS_COLORS, STATUS_LABELS, WORKFLOW_STATUSES } from "../../lib/workflow";
 import {
   ActivityClockIcon, AssignedToMeIcon, BillingIcon, ChevronDownIcon, ClientsIcon, CloseIcon,
-  ExtensionsIcon, IntegrationsIcon, KeyIcon, McpIcon, MembersIcon, ProjectsIcon,
+  ExtensionsIcon, IntegrationsIcon, MembersIcon, ProjectsIcon,
   SettingsIcon, SparklesIcon, SwitchIcon, TicketsIcon,
   BackIcon, BrandingIcon, JoiningIcon, LeaveIcon,
 } from "./sidebar-icons";
@@ -105,14 +105,10 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
     { to: `${base}/clients`, label: t('sidebar.clients' as TranslationKeys), icon: ClientsIcon, active: onPage(`${base}/clients`) },
   ];
 
+  // Integrations and AI are reached from the settings menu (TDR-0252).
   const toolLinks: RailItem[] = [
-    { to: `${base}/integrations`, label: "Integrations", icon: IntegrationsIcon },
-    { to: `${base}/extensions`, label: "Browser extension", icon: ExtensionsIcon },
-    { to: `${base}/mcp`, label: "MCP server", icon: McpIcon },
-    // AI usage is a detail page of AI (linked from it), not a second sidebar entry.
-    { to: `${base}/ai`, label: "AI", icon: SparklesIcon, also: `${base}/usage` },
-    { to: `${base}/keys`, label: "API keys", icon: KeyIcon },
-  ].map(({ also, ...item }) => ({ ...item, active: onPage(item.to) || (also !== undefined && onPage(also)) }));
+    { to: `${base}/extensions`, label: "Browser extension", icon: ExtensionsIcon, active: onPage(`${base}/extensions`) },
+  ];
 
   // On the workspace's own pages the rail becomes a settings menu (TDR-0250).
   const section = query.get("section");
@@ -128,11 +124,11 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
     { label: "PLAN", items: [page(`${base}/billing`, "Billing and usage", BillingIcon)] },
     { label: "CONNECT", items: [
       page(`${base}/integrations`, "Integrations", IntegrationsIcon),
-      page(`${base}/mcp`, "MCP server", McpIcon),
-      page(`${base}/keys`, "API keys", KeyIcon),
+      // MCP server, API keys and usage are tabs of AI.
+      { to: `${base}/ai`, label: "AI", icon: SparklesIcon, active: ["ai", "mcp", "keys", "usage"].some((name) => onPage(`${base}/${name}`)) },
     ] },
   ];
-  const inSettings = ["settings", "members", "billing", "integrations", "mcp", "keys"].some((name) => onPage(`${base}/${name}`));
+  const inSettings = ["settings", "members", "billing", "integrations", "ai", "mcp", "keys", "usage"].some((name) => onPage(`${base}/${name}`));
 
   const [showWsPop, setShowWsPop] = useState(false);
   const sections = useRailSections();
@@ -205,6 +201,7 @@ export function DashboardSidebar({ workspace, mobileOpen = false, onClose, onNav
       {showWsPop && (
         <WorkspaceSwitcherPopover
           currentWorkspace={workspace}
+          summary={`${data?.projects ?? "—"} ${data?.projects === 1 ? "project" : "projects"} · ${people.data?.length ?? "—"} ${people.data?.length === 1 ? "person" : "people"}`}
           onClose={() => setShowWsPop(false)}
         />
       )}

@@ -10,6 +10,7 @@ import { useDocumentTitle } from "../../lib/use-document-title";
 import * as mcpApi from "../mcp/api";
 import { MCP_CLIENTS, MCP_CLIENT_BY_ID, MCP_TOOLS, TOKEN_PLACEHOLDER } from "../mcp/clients";
 import type { WorkspaceOut } from "./api";
+import { AiTabs } from "../ai/AiTabs";
 
 function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
@@ -95,6 +96,7 @@ export function McpServerPage() {
           </p>
         </div>
       </header>
+      <AiTabs workspaceSlug={workspace.slug} />
 
       <section className="bl-attention bl-int-section">
         <header>

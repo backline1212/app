@@ -14,6 +14,7 @@ import * as mcpApi from "../mcp/api";
 import { MCP_CLIENT_BY_ID } from "../mcp/clients";
 import type { WorkspaceOut } from "../workspaces/api";
 import { useToast } from "../../components/Toast";
+import { AiTabs } from "../ai/AiTabs";
 
 // One place to see and revoke every credential you hold in this workspace. There are
 // two kinds, issued by different backends:
@@ -146,6 +147,7 @@ export function ApiKeysPage() {
           </p>
         </div>
       </header>
+      <AiTabs workspaceSlug={workspace.slug} />
 
       <section className="bl-attention bl-int-section">
         <header>

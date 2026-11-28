@@ -2385,17 +2385,39 @@ a.bl-table-name:hover{background:var(--hov,#EDEEEB)}
 .bl-ws-sub{display:block;font:400 10px var(--mono);letter-spacing:.02em;color:var(--ink-4)}
 .bl-ws-switch{flex:none;display:flex;padding:4px;border-radius:2px;color:var(--ink-4)}
 .bl-ws:hover .bl-ws-switch{color:var(--ink)}
-.bl-ws-pop-list{max-height:220px;overflow-y:auto}
+.bl-ws-pop-list{max-height:228px;overflow-y:auto}
 /* Wider than the rail, so it is fixed to the window rather than clipped by it (TDR-0250). */
-.bl-ws-wrap .bl-ws-pop{position:fixed;top:66px;left:10px;right:auto;width:min(348px,calc(100vw - 20px));max-height:calc(100vh - 82px);padding:5px 0 0;overflow-y:auto;border-radius:12px;box-shadow:0 24px 60px rgba(11,11,11,.18)}
-.bl-ws-pop-list,.bl-ws-pop>.bl-pop-label{padding-inline:5px}
-.bl-ws-pop>.bl-pop-label{padding-inline:14px}
-.bl-ws-new{display:grid;gap:12px;margin-top:6px;padding:16px 14px;border-top:1px solid var(--line);background:var(--paper)}
-.bl-ws-new-head{display:flex;align-items:center;gap:12px}
-.bl-ws-new-head>span{display:grid;width:40px;height:40px;flex:none;place-items:center;border-radius:8px;color:#fff;font:700 17px var(--mono)}
-.bl-ws-new-head div{display:grid}
-.bl-ws-new-head b{font-size:14px}
-.bl-ws-new-head small{color:var(--ink-3);font-size:11.5px}
+.bl-ws-wrap .bl-ws-pop{position:fixed;top:66px;left:10px;right:auto;width:min(360px,calc(100vw - 20px));max-height:calc(100vh - 82px);padding:0;overflow-y:auto;border-radius:12px;box-shadow:0 24px 60px rgba(11,11,11,.18)}
+.bl-ws-pop-list{padding-inline:6px}
+/* In the narrow-screen drawer it stays inside the drawer: a wider box made focusing the
+   name field scroll the drawer sideways. */
+@media (max-width:760px){.bl-ws-wrap .bl-ws-pop{position:absolute;left:8px;right:8px;width:auto;max-height:calc(100svh - 82px)}}
+.bl-ws-pop>.bl-pop-label{padding:12px 14px 4px;border-top:1px solid var(--line-soft)}
+.bl-ws-pop .bl-ws-item{min-height:50px;gap:11px;padding:8px;border-radius:8px;font-size:13.5px}
+.bl-ws-pop .bl-ws-item-mk{width:34px;height:34px;border-radius:7px;font-size:14px}
+.bl-ws-pop .bl-ws-item-name>span{font-size:10.5px}
+.bl-ws-current{display:flex;align-items:center;gap:14px;padding:16px 14px 12px}
+.bl-ws-big{display:grid;width:52px;height:52px;flex:none;place-items:center;border-radius:11px;background:#0B0B0B;color:var(--mint);font:700 22px var(--mono)}
+:root.dark .bl-ws-big{box-shadow:0 0 0 1px #ffffff26}
+.bl-ws-current div{display:grid;min-width:0;gap:2px}
+.bl-ws-current b{overflow:hidden;font-size:17px;letter-spacing:-.02em;text-overflow:ellipsis;white-space:nowrap}
+.bl-ws-current small{color:var(--ink-3);font-size:12px}
+.bl-ws-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 14px}
+.bl-ws-actions a{display:grid;min-height:36px;place-items:center;border:1px solid var(--line);border-radius:7px;color:var(--ink);font-size:12.5px;font-weight:600}
+.bl-ws-actions a:hover{border-color:var(--ink)}
+.bl-ws-pop .bl-ws-add{display:flex;width:100%;align-items:center;gap:12px;margin-top:6px;padding:13px 14px;border-top:1px solid var(--line);text-align:left}
+.bl-ws-add:hover{background:var(--paper)}
+.bl-ws-add i{display:grid;width:34px;height:34px;flex:none;place-items:center;border-radius:7px;background:var(--mint);color:#0B0B0B}
+.bl-ws-add span{display:grid}
+.bl-ws-add b{font-size:13.5px}
+.bl-ws-add small{color:var(--ink-3);font-size:11.5px}
+.bl-ws-new{display:grid;gap:16px;padding:14px 20px 22px}
+.bl-ws-new .bl-ws-back{justify-self:start;color:var(--ink-3);font-size:12px;font-weight:600}
+.bl-ws-back:hover{color:var(--ink)}
+.bl-ws-new-head{display:grid;justify-items:center;gap:4px;text-align:center}
+.bl-ws-new-head>span{display:grid;width:72px;height:72px;margin-bottom:8px;place-items:center;border-radius:15px;color:#fff;font:700 31px var(--mono)}
+.bl-ws-new-head b{font-size:19px;letter-spacing:-.03em}
+.bl-ws-new-head small{color:var(--ink-3);font-size:12.5px}
 .bl-ws-new form{display:grid;gap:8px}
 .bl-ws-new label{font-size:12px;font-weight:600}
 .bl-ws-new .bl-input{width:100%;min-width:0;height:40px;padding:0 12px;border:1px solid var(--ink-4);border-radius:6px;background:var(--bl-surface);font-size:13.5px}
@@ -2447,6 +2469,11 @@ a.bl-table-name:hover{background:var(--hov,#EDEEEB)}
 .bl-views .bl-nav-icon{width:14px;height:14px}
 
 .bl-rail-foot{margin-top:auto;padding:12px;border-top:1px solid var(--line-soft)}
+/* AI's tabs (TDR-0252). */
+.bl-ai-tabs{display:flex;gap:22px;margin:0 0 20px;border-bottom:1px solid var(--line)}
+.bl-ai-tabs a{padding:0 0 10px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--ink-3);font-size:13px;font-weight:600}
+.bl-ai-tabs a:hover{color:var(--ink)}
+.bl-ai-tabs a[aria-current="page"]{border-color:var(--ink);color:var(--ink)}
 /* Settings mode (TDR-0250). */
 .bl-rail-back{display:flex;align-items:center;gap:9px;padding:19px 18px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:600}
 .bl-rail-back:hover{background:var(--paper)}

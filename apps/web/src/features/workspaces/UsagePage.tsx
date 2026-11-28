@@ -8,6 +8,7 @@ import { qk } from "../../lib/query-keys";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { getAiUsage, type AiUsageOut } from "../billing/api";
 import type { WorkspaceOut } from "./api";
+import { AiTabs } from "../ai/AiTabs";
 
 const ACTION_LABELS: Record<AiUsageOut["by_action"][number]["action"], string> = {
   summarize: "Thread summaries",
@@ -98,6 +99,7 @@ export function UsagePage() {
           <p>Each thread summary, set of suggested replies and BugHunt AI analysis uses one credit from your plan's monthly allowance.</p>
         </div>
       </header>
+      <AiTabs workspaceSlug={workspace.slug} />
 
       {usage.isLoading && <LoadingScreen inline />}
       {usage.error && (

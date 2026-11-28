@@ -10,6 +10,7 @@ import { CommentBubbleIcon, SearchIcon } from "../../components/icons";
 import { SparklesIcon } from "../../app/layout/sidebar-icons";
 import { getAiUsage, type AiUsageOut } from "../billing/api";
 import type { WorkspaceOut } from "../workspaces/api";
+import { AiTabs } from "./AiTabs";
 
 type AiAction = AiUsageOut["by_action"][number]["action"];
 
@@ -80,6 +81,7 @@ export function AiPage() {
           </p>
         </div>
       </header>
+      <AiTabs workspaceSlug={workspace.slug} />
 
       {usage.error && (
         <p role="alert" className="bl-error">
