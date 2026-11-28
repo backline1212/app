@@ -178,6 +178,20 @@ class UrlCheckOut(BaseModel):
     message: str
 
 
+class PageDiscoveryIn(BaseModel):
+    url: str = Field(min_length=1, max_length=500)
+
+
+class PageDiscoveryOut(BaseModel):
+    """The pages found on a website (TDR-0258). `pages` holds at most 200 of the `total`
+    found; `partial` means the search stopped at a limit and the site may have more."""
+
+    url: str
+    pages: list[str]
+    total: int
+    partial: bool
+
+
 class ProjectResolve(BaseModel):
     """Used by the browser extension's "auto-detect current site" flow: finds an
     existing website project for this origin, or creates one, instead of the caller

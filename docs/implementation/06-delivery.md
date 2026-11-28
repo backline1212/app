@@ -5487,3 +5487,36 @@ database migration, or production deployment is claimed.
   against a real API, viewer and commenter roles beyond a viewer's read-only thread, screen
   readers, apps/e2e. In the simulated browser a tap made within about half a second of swiping
   the panel closed did not register.
+# 2026-11-28: Preview redirects and comment screenshots (TDR-0255, TDR-0256)
+
+- Local app with a temporary database, real sites in Edge: a project saved as
+  `minutecreative.com` (redirects to www) opened in the preview; a comment pin stayed within
+  1% of the clicked spot after reload and at phone width there and on python.org; both
+  stored screenshots showed the page. Posting straight after opening the composer took 1
+  second on python.org and about 7 on minutecreative.com (a picture wait of 5 seconds; 1.5
+  lost its logo on one run).
+- Controlled page: private blocks (including in a shadow root), a frame, typed text and a
+  password did not appear in the picture.
+- Widget typecheck, lint and build; extension typecheck; backend ruff and mypy (proxy).
+- Not verified: other browsers, phones, snippet and extension installs, very large pages,
+  a deployed environment.
+
+# 2026-11-29: Recording from the preview (TDR-0257)
+
+- Local app in Edge with a fake screen and microphone, signed in as a member: a screen
+  recording and a voice note started from the preview's comment box were made by the
+  dashboard bar, saved on the comments and downloadable; Cancel left nothing behind.
+- One early run ended with "Nothing was recorded" and did not recur; the bar now closes a
+  request only when a different page loads.
+- Web and widget typecheck, lint and build; extension typecheck.
+- Not verified: real devices, other browsers, phones, the deployed site.
+
+# 2026-11-29: Page finder and bulk page add (TDR-0258)
+
+- Local API with a temporary database, real sites: 182 pages (minutecreative.com), 63
+  (python.org) and the 5,000 limit (vercel.com) in 2 to 5 seconds; private and unknown
+  addresses refused; sign-in and workspace checks held; five new pages added, and none on a
+  repeat; another site refused; the rate limit answered 429.
+- Backend ruff and mypy; API types regenerated (additions only). The workspace-scope check
+  reports only `extension_tokens/repository.py:99`, which this branch does not touch.
+- Not verified: a deployed environment, a project move at the same time.

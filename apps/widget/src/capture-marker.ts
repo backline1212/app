@@ -46,6 +46,17 @@ export function withMarker(capture: () => Promise<Blob | null>, box: () => PageB
   };
 }
 
+/** Starts a capture now, while the reviewer is still typing. The first call gets that
+ * picture; later calls (Retake, a retry) capture again. */
+export function startEarly(capture: () => Promise<Blob | null>): () => Promise<Blob | null> {
+  let early: Promise<Blob | null> | null = capture().catch(() => null);
+  return () => {
+    const first = early;
+    early = null;
+    return first ? first.then((blob) => blob ?? capture()) : capture();
+  };
+}
+
 export function markerOf(blob: Blob | null | undefined): ScreenshotMarker | null {
   return (blob && markers.get(blob)) || null;
 }

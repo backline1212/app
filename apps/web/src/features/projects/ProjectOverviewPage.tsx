@@ -15,6 +15,7 @@ import { useSearchParamsUpdater } from "../../lib/use-search-params-updater";
 import { ticketRef } from "../../lib/ticket-ref";
 import { WORKFLOW_STATUSES } from "../../lib/workflow";
 import { NewTicket } from "../tickets/components/NewTicket";
+import { PreviewRecorder } from "./PreviewRecorder";
 import { listMembers } from "../workspaces/api";
 import { useAuth } from "../auth/AuthContext";
 import * as boardApi from "../board/api";
@@ -1193,6 +1194,7 @@ export function ProjectOverviewPage() {
       </div>
 
       <section className="bl-review-main" aria-label="Website review canvas">
+        <PreviewRecorder frameRef={canvasRef} originOf={canvasOrigin} />
         {moving && (
           <div className="bl-move-pin-banner" role="status">
             <span>{reanchor.isPending ? "Saving the new pin…" : <>Click the element {(() => { const c = commentsQuery.data?.find((item) => item.id === moving); return c ? ticketRef(c) : "this comment"; })()} is about on the page. <kbd>Esc</kbd> cancels.</>}</span>

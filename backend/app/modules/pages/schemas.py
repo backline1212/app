@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
@@ -32,6 +33,18 @@ class PageOut(BaseModel):
     comment_count: int = 0
     first_seen_at: datetime
     latest_revision_id: str | None
+
+
+class PageBulkCreate(BaseModel):
+    urls: list[Annotated[str, Field(min_length=1, max_length=2000)]] = Field(
+        min_length=1, max_length=200
+    )
+
+
+class PageBulkOut(BaseModel):
+    added: list[PageOut]
+    # Addresses the project already had, or listed twice.
+    skipped: int
 
 
 class PageApprovalUpdate(BaseModel):

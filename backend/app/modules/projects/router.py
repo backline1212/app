@@ -10,6 +10,8 @@ from app.core.session import Session, require_workspace_context, require_workspa
 from app.modules.projects import deletion_service, transfer_service
 from app.modules.projects import service as project_service
 from app.modules.projects.schemas import (
+    PageDiscoveryIn,
+    PageDiscoveryOut,
     PreviewImageIn,
     PreviewImageOut,
     ProjectAccessDetailOut,
@@ -98,6 +100,28 @@ async def check_project_url(
         status=result.status,
         http_status=result.http_status,
         message=result.message,
+    )
+
+
+@router.post("/workspaces/{workspace_id}/projects/discover-pages", response_model=PageDiscoveryOut)
+async def discover_project_pages(
+    workspace_id: str,
+    body: PageDiscoveryIn,
+    session: Session = Depends(require_permission("project:manage")),
+) -> PageDiscoveryOut:
+    """Lists a website's pages so some can be added to a project (TDR-0258)."""
+    require_workspace_match(session, workspace_id)
+    await check_rate_limit(
+        get_redis(), key=f"rate-limit:page-discovery:{session.user_id}", limit=10, window_seconds=60
+    )
+    from app.modules.projects.page_finder import find_pages
+
+    try:
+        found = await find_pages(body.url)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+    return PageDiscoveryOut(
+        url=found.url, pages=found.pages, total=found.total, partial=found.partial
     )
 
 

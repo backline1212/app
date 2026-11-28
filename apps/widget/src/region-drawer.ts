@@ -4,8 +4,8 @@ import type { CommentRecord } from "./types";
 import { computeRegionAnchor } from "./anchor";
 import { renderPin, openComposer, type ComposerDetails } from "./ui";
 import { composerHasDraft, nudgeComposer } from "./ui-composer";
-import { captureScreenshot } from "./screenshot";
-import { markerOf, withMarker } from "./capture-marker";
+import { captureScreenshot, hasCaptureEngine } from "./screenshot";
+import { markerOf, startEarly, withMarker } from "./capture-marker";
 import { uploadScreenshot, uploadAttachment } from "./attachment-upload";
 import { parseUserAgent } from "./user-agent";
 import type { createThreadManager } from "./thread-manager";
@@ -171,7 +171,10 @@ export function setupRegionDrawer({
     const activeOverlay = overlay;
 
     // The screenshot remembers where this area was when it was taken (TDR-0197).
-    const shot = withMarker(screenshot, () => ({ left: finalLeft, top: finalTop, width: finalWidth, height: finalHeight }));
+    const marked = withMarker(screenshot, () => ({ left: finalLeft, top: finalTop, width: finalWidth, height: finalHeight }));
+    // Only the widget's own renderer starts early: the extension's native capture would
+    // photograph the composer.
+    const shot = screenshot === captureScreenshot && hasCaptureEngine() ? startEarly(marked) : marked;
     const controls = openComposer(
       shadow,
       finalLeft,
