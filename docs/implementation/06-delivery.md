@@ -5464,3 +5464,13 @@ database migration, or production deployment is claimed.
 - Widget typecheck, lint and build; extension typecheck; backend ruff and mypy (proxy).
 - Not verified: other browsers, phones, snippet and extension installs, very large pages,
   a deployed environment.
+
+# 2026-11-29: Recording from the preview (TDR-0257)
+
+- Local app in Edge with a fake screen and microphone, signed in as a member: a screen
+  recording and a voice note started from the preview's comment box were made by the
+  dashboard bar, saved on the comments and downloadable; Cancel left nothing behind.
+- One early run ended with "Nothing was recorded" and did not recur; the bar now closes a
+  request only when a different page loads.
+- Web and widget typecheck, lint and build; extension typecheck.
+- Not verified: real devices, other browsers, phones, the deployed site.
