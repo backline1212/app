@@ -5393,7 +5393,7 @@ database migration, or production deployment is claimed.
   `backline_comment` removed from the address.
 - ruff, mypy, types regenerated, widget build/lint/typecheck, web lint/typecheck.
 
-# 2026-11-28: Setup list, comment ticket rows, empty ticket screen (TDR-0245)
+# 2026-11-28: Setup list, comment ticket rows, empty ticket screen (TDR-0246)
 
 - web lint, typecheck and production build; backend ruff (app, tests, scripts) and mypy (245 files).
 - Backend suite on throwaway databases: 238 passed, 35 failed. The commit this started from fails the

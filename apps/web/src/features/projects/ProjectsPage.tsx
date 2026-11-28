@@ -181,7 +181,7 @@ export function ProjectsPage() {
   const fullyResolved = (projects.data ?? []).filter((p) => !p.archived_at && (stats.get(p.id)?.total ?? 0) > 0 && stats.get(p.id)?.resolved === stats.get(p.id)?.total).map((p) => p.name);
 
   // A workspace with no projects at all shows the setup list and nothing else: no empty
-  // sections, filters or "new project" card around it (TDR-0245).
+  // sections, filters or "new project" card around it (TDR-0246).
   const setupOnly = canCreateProject && !archived && !search && type === "all" && !clientFilter && projects.data?.length === 0;
 
   function projectCard(p: api.ProjectOut) {

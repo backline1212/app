@@ -1,4 +1,4 @@
-# TDR-0245: Setup list, comment ticket rows and the empty ticket screen
+# TDR-0246: Setup list, comment ticket rows and the empty ticket screen
 
 Date: 2026-11-28
 Status: Proposed

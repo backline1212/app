@@ -1,4 +1,4 @@
-"""The example project that workspaces created before TDR-0245 were seeded with.
+"""The example project that workspaces created before TDR-0246 were seeded with.
 
 New workspaces start empty and the dashboard's setup list walks through the first
 project instead. Existing example projects stay readable; the name is kept here for

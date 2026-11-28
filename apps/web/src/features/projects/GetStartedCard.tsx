@@ -42,7 +42,7 @@ const Tick = () => (
 );
 
 /* A new workspace's next steps as a short list of setup tickets, ticked from what has
- * really happened (TDR-0236, TDR-0245). Each row opens in place. The list folds to one
+ * really happened (TDR-0236, TDR-0246). Each row opens in place. The list folds to one
  * line instead of disappearing, and can be dismissed once it is finished. */
 export function GetStartedCard({
   workspace,

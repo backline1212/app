@@ -468,7 +468,7 @@ async def announce_new_members(
     inviter_user_id: str,
     emails: list[str],
 ) -> int:
-    """For memberships already saved by another change (a project move, TDR-0245):
+    """For memberships already saved by another change (a project move, TDR-0246):
     refreshes open dashboards and sends the invitations. Returns how many invitation
     emails could not be sent. Never raises, since the change has already happened."""
     try:

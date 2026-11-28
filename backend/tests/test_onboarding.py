@@ -1,4 +1,4 @@
-"""Onboarding: a new workspace starts empty (TDR-0245), and every new project gets the
+"""Onboarding: a new workspace starts empty (TDR-0246), and every new project gets the
 "install-free path first" default share link (03-System-Architecture.md §3.3)."""
 
 import pytest
@@ -10,7 +10,7 @@ from tests.helpers import create_workspace_and_get_owner_token, login_via_otp, s
 async def test_new_workspace_starts_without_projects(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """TDR-0245: no example project, for a first workspace or any later one."""
+    """TDR-0246: no example project, for a first workspace or any later one."""
     workspace_id, owner_token = await create_workspace_and_get_owner_token(
         client, monkeypatch, email="onboard1@example.com", code="910001", workspace_name="OB1"
     )

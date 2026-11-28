@@ -3616,7 +3616,7 @@ button.bl-cl-main:hover .bl-cl-name{text-decoration:underline}
 .bl-int-empty p{font-size:13px;color:var(--ink-3)}
 @media (max-width:640px){.bl-int-search{flex:1 1 100%}}
 
-/* ── Project comments: ticket rows in lanes (TDR-0245) ─────────────── */
+/* ── Project comments: ticket rows in lanes (TDR-0246) ─────────────── */
 .bl-cm-count{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink-3);font-size:12px}
 .bl-cm-lanes{display:flex;flex-direction:column;gap:8px}
 .bl-cm-lane{border:1px solid var(--line);border-radius:6px;background:var(--bl-surface);overflow:clip}
@@ -3656,7 +3656,7 @@ button.bl-cl-main:hover .bl-cl-name{text-decoration:underline}
 .bl-cd-nav button:hover:not(:disabled){background:var(--bl-paper);color:var(--ink)}
 .bl-cd-nav button:disabled{opacity:.35}
 
-/* ── Ticket pages: header on one 4 / 8 / 16 / 24 scale, centred empty screen (TDR-0245) ── */
+/* ── Ticket pages: header on one 4 / 8 / 16 / 24 scale, centred empty screen (TDR-0246) ── */
 .bl-tickets-page .bl-tickets-back{margin-bottom:16px}
 .bl-tk-pagehead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px 24px}
 .bl-tk-pagehead h1{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:28px;font-weight:700;line-height:32px;letter-spacing:-.04em}
@@ -3682,7 +3682,7 @@ button.bl-cl-main:hover .bl-cl-name{text-decoration:underline}
 .bl-allclear-next small{color:var(--ink-4);font-size:11.5px}
 @media (max-width:900px){.bl-allclear-next{grid-template-columns:1fr}}
 
-/* ── Get started: setup tickets, quiet list (TDR-0245) ─────────────── */
+/* ── Get started: setup tickets, quiet list (TDR-0246) ─────────────── */
 .bl-setup{margin:0 0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bl-surface);animation:bl-pop-in .24s ease}
 .bl-setup>header{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 24px}
 .bl-setup>header h2{margin:0;color:var(--ink);font-size:16px;font-weight:700;letter-spacing:-.02em}
