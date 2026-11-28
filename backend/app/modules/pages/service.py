@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo.errors import DuplicateKeyError
@@ -14,6 +15,7 @@ from app.modules.pages.repository import PageRepository
 from app.modules.pages.schemas import (
     PageApprovalOut,
     PageApprovalUpdate,
+    PageBulkOut,
     PageOut,
     PageReorder,
     PageUpdate,
@@ -221,6 +223,67 @@ async def create_page(
         },
     )
     return _page_out(doc)
+
+
+def _bare_host(url: str) -> str:
+    """Host and port, with apex and www counted as one site."""
+    return urlsplit(url).netloc.lower().removeprefix("www.")
+
+
+async def create_pages(
+    db: AsyncIOMotorDatabase[dict[str, Any]],
+    *,
+    workspace_id: str,
+    project_id: str,
+    actor_user_id: str,
+    urls: list[str],
+) -> PageBulkOut:
+    """Adds several pages of the project's own website at once (TDR-0258). Pages it
+    already has are skipped; an address on another site refuses the whole request."""
+    project = await ProjectRepository(db).find_by_id(project_id)
+    if project is None or project["workspace_id"] != workspace_id:
+        raise NotFoundError("Project not found.")
+    if transfer_in_progress(project):
+        raise ConflictError("This project is being moved to another workspace.")
+    if project.get("project_type", "website") != "website":
+        raise ValidationError("Dashboard pages can only be added to website projects.")
+    site = _bare_host(str(project.get("target_origin") or ""))
+    addresses = [normalize_url(url.strip()) for url in urls]
+    for address in addresses:
+        if not address.startswith(("http://", "https://")) or _bare_host(address) != site:
+            raise ValidationError("Every page must be on this project's website.")
+    repo = PageRepository(db)
+    existing = await repo.list_for_project(workspace_id, project_id)
+    known = {doc["url_normalized"] for doc in existing}
+    added: list[PageOut] = []
+    for address in addresses:
+        if address in known:
+            continue
+        known.add(address)
+        try:
+            doc = await repo.create(
+                project_id=project_id,
+                workspace_id=workspace_id,
+                url_normalized=address,
+                title=None,
+                sort_order=len(existing) + len(added),
+            )
+        except DuplicateKeyError:
+            continue
+        await append_event(
+            db,
+            workspace_id=workspace_id,
+            type=page_events.PAGE_CREATED,
+            actor_type="member",
+            actor_id=actor_user_id,
+            payload={
+                "page_id": str(doc["_id"]),
+                "project_id": project_id,
+                "url_normalized": address,
+            },
+        )
+        added.append(_page_out(doc))
+    return PageBulkOut(added=added, skipped=len(urls) - len(added))
 
 
 async def list_pages(

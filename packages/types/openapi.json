@@ -2140,6 +2140,64 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/discover-pages": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Discover Project Pages",
+        "description": "Lists a website's pages so some can be added to a project (TDR-0258).",
+        "operationId": "discover_project_pages_api_v1_workspaces__workspace_id__projects_discover_pages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageDiscoveryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageDiscoveryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/projects/resolve": {
       "post": {
         "tags": [
@@ -5375,6 +5433,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/pages/bulk": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "Create Pages",
+        "operationId": "create_pages_api_v1_projects__project_id__pages_bulk_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageBulkCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBulkOut"
                 }
               }
             }
@@ -15167,6 +15282,47 @@
         ],
         "title": "PageApprovalUpdate"
       },
+      "PageBulkCreate": {
+        "properties": {
+          "urls": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Urls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "title": "PageBulkCreate"
+      },
+      "PageBulkOut": {
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/PageOut"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "skipped"
+        ],
+        "title": "PageBulkOut"
+      },
       "PageCreate": {
         "properties": {
           "url": {
@@ -15193,6 +15349,53 @@
           "url"
         ],
         "title": "PageCreate"
+      },
+      "PageDiscoveryIn": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PageDiscoveryIn"
+      },
+      "PageDiscoveryOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "pages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "pages",
+          "total",
+          "partial"
+        ],
+        "title": "PageDiscoveryOut",
+        "description": "The pages found on a website (TDR-0258). `pages` holds at most 200 of the `total`\nfound; `partial` means the search stopped at a limit and the site may have more."
       },
       "PageOut": {
         "properties": {

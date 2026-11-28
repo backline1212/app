@@ -752,6 +752,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/discover-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discover Project Pages
+         * @description Lists a website's pages so some can be added to a project (TDR-0258).
+         */
+        post: operations["discover_project_pages_api_v1_workspaces__workspace_id__projects_discover_pages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/resolve": {
         parameters: {
             query?: never;
@@ -1539,6 +1559,23 @@ export interface paths {
         put?: never;
         /** Create Page */
         post: operations["create_page_api_v1_projects__project_id__pages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/pages/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Pages */
+        post: operations["create_pages_api_v1_projects__project_id__pages_bulk_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4780,12 +4817,44 @@ export interface components {
             /** Expected Updated At */
             expected_updated_at?: string | null;
         };
+        /** PageBulkCreate */
+        PageBulkCreate: {
+            /** Urls */
+            urls: string[];
+        };
+        /** PageBulkOut */
+        PageBulkOut: {
+            /** Added */
+            added: components["schemas"]["PageOut"][];
+            /** Skipped */
+            skipped: number;
+        };
         /** PageCreate */
         PageCreate: {
             /** Url */
             url: string;
             /** Title */
             title?: string | null;
+        };
+        /** PageDiscoveryIn */
+        PageDiscoveryIn: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * PageDiscoveryOut
+         * @description The pages found on a website (TDR-0258). `pages` holds at most 200 of the `total`
+         *     found; `partial` means the search stopped at a limit and the site may have more.
+         */
+        PageDiscoveryOut: {
+            /** Url */
+            url: string;
+            /** Pages */
+            pages: string[];
+            /** Total */
+            total: number;
+            /** Partial */
+            partial: boolean;
         };
         /** PageOut */
         PageOut: {
@@ -8040,6 +8109,41 @@ export interface operations {
             };
         };
     };
+    discover_project_pages_api_v1_workspaces__workspace_id__projects_discover_pages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageDiscoveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDiscoveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     resolve_project_api_v1_workspaces__workspace_id__projects_resolve_post: {
         parameters: {
             query?: never;
@@ -9860,6 +9964,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pages_api_v1_projects__project_id__pages_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageBulkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBulkOut"];
                 };
             };
             /** @description Validation Error */
