@@ -12,7 +12,7 @@ Pictures and logos came out blank, and on some sites no picture was made at all.
 
 - Add `modern-screenshot` (MIT), which inlines styles, pictures and fonts. It is built as
   `dist/capture.js` and loaded from the API origin only when a screenshot is needed, so
-  `sdk.js` stays within 40 KB gzipped (about 37.8 KB; `capture.js` about 9.9 KB).
+  `sdk.js` stays within 40 KB gzipped (about 38.2 KB; `capture.js` about 9.9 KB).
 - Capture starts when the composer opens. Each picture or font may take 5 seconds and the
   whole capture 12; after that, or if the file cannot load, the previous renderer's
   picture is used.
