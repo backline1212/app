@@ -5452,3 +5452,15 @@ database migration, or production deployment is claimed.
 - Web typecheck, lint and build on the combined branch.
 - Edge with made-up API data: setup tick, integration cards, tabs and search.
 - Not verified: against a real API, other browsers, screen readers, apps/e2e.
+
+# 2026-11-28: Preview redirects and comment screenshots (TDR-0255, TDR-0256)
+
+- Local app with a temporary database, real sites in Edge: a project saved as
+  `minutecreative.com` (redirects to www) opened in the preview; a comment pin stayed within
+  1% of the clicked spot after reload and at phone width there and on python.org; both
+  stored screenshots showed the page, posting took 1 to 4 seconds.
+- Controlled page: private blocks (including in a shadow root), a frame, typed text and a
+  password did not appear in the picture.
+- Widget typecheck, lint and build; extension typecheck; backend ruff and mypy (proxy).
+- Not verified: other browsers, phones, snippet and extension installs, very large pages,
+  a deployed environment.
