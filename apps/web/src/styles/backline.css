@@ -1433,6 +1433,8 @@ button{letter-spacing:inherit}
 .bl-gate-field input:focus{border-color:var(--ink);background:var(--surface);outline:2px solid #0A6B4B;outline-offset:1px}
 .bl-gate-hint{font-family:var(--mono);font-size:10.5px;color:var(--ink-4);margin-top:7px}
 @media(max-height:720px){.bl-gate-scrim{padding:12px}}
+/* A phone held sideways is shorter than the join card: let it scroll to the button. */
+@media(max-height:560px) and (pointer:coarse){.bl-gate-scrim{align-items:safe center;overflow-y:auto;overscroll-behavior:contain}}
 
 /* ── Guest identity/leave bar (Slice 08) ────────────────────────────────
    Reference HTML's .gbar - shown on guest-facing AssetReview/GuestBoard so a

@@ -13,6 +13,7 @@ import {
 import { IntegrationsTab } from "./IntegrationsTab";
 import { useAssistantStore } from "../../../stores/assistantStore";
 import { projectCan } from "../../../lib/project-roles";
+import { SheetHandle, type TouchPanel } from "../../assets/TouchReview";
 
 type TabId = "details" | "comments" | "integrations";
 
@@ -42,6 +43,8 @@ interface ProjectSidePanelProps {
   /** Set each time a pin is clicked in the canvas - brings up the Comments tab on that
    * comment's detail. */
   openCommentRequest?: { commentId: string; nonce: number } | null;
+  /** Set on phone and tablet file reviews (docs/tdr/0253). */
+  touch?: TouchPanel;
 }
 
 // Escape closes the drawer - except while it's being used for something Escape already
@@ -71,6 +74,7 @@ export function ProjectSidePanel({
   onRevealComment,
   onMovePin,
   openCommentRequest,
+  touch,
 }: ProjectSidePanelProps) {
   // BugHunt reviews a live website's open comments; offered on website projects.
   const isWebsite = (project.project_type ?? "website") === "website";
@@ -121,6 +125,7 @@ export function ProjectSidePanel({
     <div className="bl-review-sidepanel">
       {activeTab && (
         <div className="bl-review-drawer" role="complementary" aria-label={TAB_TITLES[activeTab]}>
+          {touch?.sheet && <SheetHandle full={touch.sheet.full} onFull={touch.sheet.onFull} onClose={() => setActiveTab(null)} />}
           <div className="bl-review-drawer-head">
             <h2 className="text-sm font-semibold">{TAB_TITLES[activeTab]}</h2>
             <button
@@ -150,6 +155,7 @@ export function ProjectSidePanel({
                 onMovePin={onMovePin}
                 openCommentRequest={latestOpenRequest}
                 onOpenRequestHandled={setHandledNonce}
+                touch={touch}
               />
             )}
             {activeTab === "integrations" && (
