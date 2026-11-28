@@ -5452,3 +5452,16 @@ database migration, or production deployment is claimed.
 - Web typecheck, lint and build on the combined branch.
 - Edge with made-up API data: setup tick, integration cards, tabs and search.
 - Not verified: against a real API, other browsers, screen readers, apps/e2e.
+
+# 2026-11-28: Backline AI assistant (TDR-0254)
+
+- Real Claude Code through the connector, headless Edge, ruff, mypy, web lint/typecheck/build.
+- Open: a live Claude API answer; removing the built-in Groq buttons; Anthropic approval
+  before the connector is offered to customers.
+
+# 2026-11-28: Backline AI combined with the redesign (TDR-0252, TDR-0254)
+
+- The redesign menu is kept. The MCP server tab and the credit usage page are gone: MCP
+  connection steps are a section of AI, and old links redirect there. API keys stays a tab.
+- Web typecheck, lint and build; backend ruff, mypy and tests; API types regenerated.
+- Not verified: browser checks of the combined screens, end-to-end assistant runs.

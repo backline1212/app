@@ -107,6 +107,7 @@ async def request_code(db: AsyncIOMotorDatabase[dict[str, Any]], user_id: str) -
 async def delete_account(
     db: AsyncIOMotorDatabase[dict[str, Any]], session: Session, *, code: str
 ) -> None:
+    from app.modules.assistant.repository import AssistantRepository
     from app.modules.auth.repository import UserRepository
     from app.modules.auth.service import _verify_and_consume_otp, revoke_all_sessions
     from app.modules.notifications.repository import NotificationRepository
@@ -155,6 +156,7 @@ async def delete_account(
 
     await revoke_all_sessions(db, session.user_id)
     await NotificationRepository(db).delete_all_for_user(session.user_id)
+    await AssistantRepository(db).delete_for_user(session.user_id)
     user_oid = ObjectId(session.user_id)
     await users.update(
         user_oid,

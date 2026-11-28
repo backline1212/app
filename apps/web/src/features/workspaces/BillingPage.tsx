@@ -44,7 +44,6 @@ function PaymentConfirmedDialog({ subscription, onClose }: { subscription: Subsc
         <dl className="bl-checkout-summary">
           <div><dt>Active projects</dt><dd>{limitLabel(subscription.usage.projects_limit)}</dd></div>
           <div><dt>Team seats</dt><dd>{limitLabel(subscription.usage.members_limit)}</dd></div>
-          <div><dt>AI credits a month</dt><dd>{limitLabel(subscription.usage.ai_credits_limit)}</dd></div>
         </dl>
         <footer className="bl-dialog-actions">
           <button type="button" className="bl-button mint" onClick={onClose}>Done</button>

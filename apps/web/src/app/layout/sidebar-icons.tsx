@@ -74,17 +74,6 @@ export function UsageIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function McpIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Icon {...props}>
-      <rect x="3" y="9" width="7" height="7" rx="1.5" />
-      <rect x="14" y="4" width="7" height="7" rx="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      <path d="M10 12.5h4M17.5 11v3" />
-    </Icon>
-  );
-}
-
 export function MembersIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>

@@ -35,6 +35,7 @@ dependencies = [
   # wraps the personal-access-token-authenticated generate-prompt endpoint
   # (docs/implementation/slack-ai-mcp-architecture.md §2).
   "mcp==1.12.4",
+  "anthropic==2.14.0",
 ]
 
 [dependency-groups]

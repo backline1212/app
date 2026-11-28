@@ -1,39 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { formatRelativeTime } from "../../lib/date-format";
 import { qk } from "../../lib/query-keys";
-import { useDocumentTitle } from "../../lib/use-document-title";
-import * as mcpApi from "../mcp/api";
-import { MCP_CLIENTS, MCP_CLIENT_BY_ID, MCP_TOOLS, TOKEN_PLACEHOLDER } from "../mcp/clients";
-import type { WorkspaceOut } from "./api";
-import { AiTabs } from "../ai/AiTabs";
+import type { WorkspaceOut } from "../workspaces/api";
+import * as mcpApi from "./api";
+import { useCopy } from "./use-copy";
+import { MCP_CLIENTS, MCP_CLIENT_BY_ID, MCP_TOOLS, TOKEN_PLACEHOLDER } from "./clients";
 
-function useCopy() {
-  const [copied, setCopied] = useState<string | null>(null);
-  async function copy(key: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(key);
-      window.setTimeout(() => setCopied((current) => (current === key ? null : current)), 1600);
-    } catch {
-      setCopied(null);
-    }
-  }
-  return { copied, copy };
-}
-
-// A real Backline-hosted MCP server (docs/implementation/slack-ai-mcp-architecture.md
+// The "connect your own AI tools" part of the AI page. A real Backline-hosted MCP server (docs/implementation/slack-ai-mcp-architecture.md
 // §2, TDR-0046) - no OAuth dance, since Backline has no app-review relationship with
 // any of these tools. A member mints a personal access token here and pastes it into
 // their own tool's MCP config; the agent then works on this workspace's tickets as
 // that member, within the token's access and the member's role.
-export function McpServerPage() {
-  const { workspace } = useOutletContext<{ workspace: WorkspaceOut }>();
-  useDocumentTitle([workspace.name, "MCP server"]);
+export function McpConnections({ workspace }: { workspace: WorkspaceOut }) {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [label, setLabel] = useState("");
@@ -85,23 +68,18 @@ export function McpServerPage() {
   const activeTokens = (tokens.data ?? []).filter((item) => !item.revoked_at);
 
   return (
-    <main className="bl-wrap">
-      <header className="bl-head">
-        <div>
-          <h1>MCP server</h1>
-          <p>
-            Connect Claude Code, Cursor, Codex, Antigravity or any MCP client to Backline. Your agent can read open
-            feedback, get a ready-to-work brief for any ticket, reply on the thread and move it to review when the fix
-            is in.
-          </p>
-        </div>
-      </header>
-      <AiTabs workspaceSlug={workspace.slug} />
+    <section id="connect" className="bl-ai-connect" aria-label="Connect your other AI tools">
+      <h2 className="bl-ai-section-title">Use Backline from your other AI tools</h2>
+      <p>
+        Create a Backline API key and add it to Claude Code, Cursor, Codex, Antigravity or any MCP client. That tool
+        can then read open feedback, get a brief for any ticket, reply and move fixes to review. The key works for
+        these AI connections only; it doesn't open the rest of Backline's API.
+      </p>
 
       <section className="bl-attention bl-int-section">
         <header>
-          <h2>1. Create a token</h2>
-          <span>Tokens act as you, in {workspace.name}. Revoke one any time.</span>
+          <h2>1. Create a Backline API key</h2>
+          <span>Keys act as you, in {workspace.name}. Revoke one any time.</span>
         </header>
         <div className="bl-mcp-body">
           <form className="bl-mcp-form" onSubmit={handleCreate}>
@@ -111,7 +89,7 @@ export function McpServerPage() {
               value={label}
               onChange={(event) => setLabel(event.target.value)}
               className="bl-input"
-              aria-label="Token name"
+              aria-label="Key name"
             />
             <div className="bl-segment" role="group" aria-label="Access">
               <button type="button" aria-pressed={access === "read_write"} onClick={() => setAccess("read_write")}>
@@ -121,14 +99,14 @@ export function McpServerPage() {
                 Read only
               </button>
             </div>
-            <select className="bl-select" aria-label="Token expires" value={expiry ?? "never"} onChange={(event) => setExpiry(event.target.value === "never" ? null : Number(event.target.value) as 30 | 90 | 365)}>
+            <select className="bl-select" aria-label="Key expires" value={expiry ?? "never"} onChange={(event) => setExpiry(event.target.value === "never" ? null : Number(event.target.value) as 30 | 90 | 365)}>
               <option value="30">Expires in 30 days</option>
               <option value="90">Expires in 90 days</option>
               <option value="365">Expires in 1 year</option>
               <option value="never">Never expires</option>
             </select>
             <button type="submit" className="bl-button" disabled={create.isPending}>
-              {create.isPending ? "Creating…" : `Create token for ${client.name}`}
+              {create.isPending ? "Creating…" : `Create key for ${client.name}`}
             </button>
           </form>
           <p className="bl-mono">
@@ -138,22 +116,22 @@ export function McpServerPage() {
           </p>
           {create.isError && (
             <p role="alert" className="bl-error">
-              {create.error instanceof Error ? create.error.message : "Could not create a token."}
+              {create.error instanceof Error ? create.error.message : "Could not create a key."}
             </p>
           )}
           {revealed && (
             <div ref={revealRef} className="bl-int-secret">
-              <strong>Your new token - copy it now, it won't be shown again</strong>
+              <strong>Your new key - copy it now, it won't be shown again</strong>
               <div className="bl-mcp-url">
                 <input
                   readOnly
                   className="bl-input bl-mono"
                   value={revealed.token}
                   onFocus={(event) => event.target.select()}
-                  aria-label="New token"
+                  aria-label="New key"
                 />
                 <button type="button" className="bl-quiet" onClick={() => void copy("token", revealed.token)}>
-                  {copied === "token" ? "Copied" : "Copy token"}
+                  {copied === "token" ? "Copied" : "Copy key"}
                 </button>
               </div>
               <p className="bl-mono">The setup below already includes it. Leaving this page hides it for good.</p>
@@ -185,7 +163,7 @@ export function McpServerPage() {
               <p>{client.intro}</p>
               {!revealed && (
                 <p className="bl-mono">
-                  Showing {TOKEN_PLACEHOLDER} - create a token above and it's filled in here.
+                  Showing {TOKEN_PLACEHOLDER} - create a key above and it's filled in here.
                 </p>
               )}
               {snippets.map((snippet) => (
@@ -240,18 +218,18 @@ export function McpServerPage() {
       <section className="bl-attention bl-int-section">
         <header>
           <h2>
-            Your tokens <span className="bl-count">{activeTokens.length}</span>
+            Your Backline API keys <span className="bl-count">{activeTokens.length}</span>
           </h2>
         </header>
         {tokens.isLoading && <LoadingScreen inline />}
         {tokens.isError && (
           <p role="alert" className="bl-error" style={{ margin: 16 }}>
-            {tokens.error instanceof Error ? tokens.error.message : "Could not load MCP tokens."}
+            {tokens.error instanceof Error ? tokens.error.message : "Could not load your keys."}
           </p>
         )}
         {tokens.isSuccess && activeTokens.length === 0 && (
           <p className="bl-mono" style={{ padding: 16 }}>
-            No tokens yet.
+            No keys yet.
           </p>
         )}
         <div className="bl-mcp-body" style={{ padding: 0, gap: 0 }}>
@@ -289,20 +267,20 @@ export function McpServerPage() {
 
       {revokeCandidate && (
         <ConfirmDialog
-          title="Revoke token?"
+          title="Revoke key?"
           message={
             <>
               <p>Any agent using <strong>{revokeCandidate.label}</strong> loses access to Backline immediately.</p>
               {revoke.error && <p role="alert" className="bl-error">{revoke.error.message}</p>}
             </>
           }
-          confirmLabel={revoke.isPending ? "Revoking…" : "Revoke token"}
+          confirmLabel={revoke.isPending ? "Revoking…" : "Revoke key"}
           destructive
           pending={revoke.isPending}
           onCancel={() => { revoke.reset(); setRevokeCandidate(null); }}
           onConfirm={() => revoke.mutate(revokeCandidate.id)}
         />
       )}
-    </main>
+    </section>
   );
 }

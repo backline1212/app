@@ -18,7 +18,14 @@ from app.modules.projects.repository import ProjectRepository
 from app.modules.projects.schemas import ProjectHardDeleteConfirm
 
 logger = logging.getLogger("backline.workspace_purge")
-_WORKSPACE_COLLECTIONS = ("clients", "integrations", "custom_domains", "join_requests")
+_WORKSPACE_COLLECTIONS = (
+    "clients",
+    "integrations",
+    "custom_domains",
+    "join_requests",
+    "assistant_messages",
+    "assistant_settings",
+)
 
 
 async def purge_due_workspaces(

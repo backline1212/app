@@ -32,6 +32,7 @@ from app.core.snapshot_body_limit import SnapshotBodyLimitMiddleware
 from app.core.worker_heartbeat import read_worker_heartbeat
 from app.modules.ai.router import router as ai_router
 from app.modules.assets.router import router as assets_router
+from app.modules.assistant.router import router as assistant_router
 from app.modules.auth.router import router as auth_router
 from app.modules.billing.router import router as billing_router
 from app.modules.branding.router import router as branding_router
@@ -174,6 +175,7 @@ app.include_router(browser_render_router, prefix="/api/v1")
 app.include_router(ai_router)
 app.include_router(integrations_router, prefix="/api/v1")
 app.include_router(mcp_router, prefix="/api/v1")
+app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(extension_tokens_router, prefix="/api/v1")
 app.include_router(billing_router, prefix="/api/v1")
 app.include_router(branding_router, prefix="/api/v1")

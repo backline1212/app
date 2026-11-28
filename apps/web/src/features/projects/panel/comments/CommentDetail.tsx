@@ -22,6 +22,7 @@ import { qk } from "../../../../lib/query-keys";
 import { isAssetPageAddress, reviewPagePath } from "../../../../lib/review-page-path";
 import { usePreparedReply } from "../../../comments/use-prepared-reply";
 import { useReviewDraftGuard } from "../../../comments/use-review-draft-guard";
+import { useAssistantStore } from "../../../../stores/assistantStore";
 import { uploadReplyFiles } from "../../../comments/reply-uploads";
 import { renderWithMentions } from "../../../../lib/mentions";
 import { ticketRef } from "../../../../lib/ticket-ref";
@@ -29,7 +30,6 @@ import { timeAgo } from "../../../../lib/time";
 import { useOnClickOutside } from "../../../../lib/use-click-outside";
 import { useFloatingPosition } from "../../../../lib/use-floating-position";
 import { isClosed } from "../../../../lib/workflow";
-import { aiErrorMessage, suggestReply } from "../../../ai/api";
 import * as boardApi from "../../../board/api";
 import type { CommentLayer, CommentOut, CommentStatus } from "../../../board/api";
 import { MentionsInput } from "../../../comments/MentionsInput";
@@ -378,7 +378,6 @@ export function CommentDetail({
   const uploading = useRef(false);
   const [devTask, setDevTask] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [replySuggestion, setReplySuggestion] = useState<string | null>(null);
 
   const backRef = useRef<HTMLButtonElement>(null);
   const statusRef = useRef<HTMLButtonElement>(null);
@@ -441,8 +440,7 @@ export function CommentDetail({
       setBody("");
       setAttachments([]);
       setMentionedUserIds([]);
-      setReplySuggestion(null);
-      // Upsert, not append: the comment.created broadcast for this same reply may
+        // Upsert, not append: the comment.created broadcast for this same reply may
       // land first.
       setScrollToEnd((count) => count + 1);
     },
@@ -479,17 +477,11 @@ export function CommentDetail({
     },
   });
 
-  const draft = useMutation({
-    mutationFn: () => suggestReply(workspaceId, projectId, comment.id),
-    onSettled: () => { void queryClient.invalidateQueries({ queryKey: qk.aiUsage(workspaceId) }); },
-    onSuccess: (result) => {
-      if (!reply.isFrozen()) setReplySuggestion(result.suggestions[0] ?? null);
-    },
-  });
+  const openAssistant = useAssistantStore((state) => state.ask);
   const guard = useReviewDraftGuard({
-    dirty: Boolean(body.trim() || attachments.length || replySuggestion || recording), pending: reply.isPending || isUploading || draft.isPending,
+    dirty: Boolean(body.trim() || attachments.length || recording), pending: reply.isPending || isUploading,
     unconfirmed: reply.locked,
-    discard: () => { reply.reset(); setBody(""); setAttachments([]); setMentionedUserIds([]); setReplySuggestion(null); },
+    discard: () => { reply.reset(); setBody(""); setAttachments([]); setMentionedUserIds([]); },
   });
 
   // A different comment (another row, or a pin clicked in the canvas) starts clean:
@@ -500,16 +492,14 @@ export function CommentDetail({
     setAttachments([]);
     setMentionedUserIds([]);
     setDevTask(null);
-    setReplySuggestion(null);
     setLayer(comment.layer);
     setConfirmLayer(false);
     setUploadError(null);
     scrollRef.current?.scrollTo({ top: 0 });
     // None of these mutations are recreated by this comment change - useMutation keeps
-    // its isError/error from whichever comment last used it, so without this an "AI is
-    // busy" or "Could not post your reply" banner from a previous comment would still
+    // its isError/error from whichever comment last used it, so without this an "Could not post
+    // "Could not post your reply" banner from a previous comment would still
     // show under a fresh one that was never even asked yet.
-    draft.reset();
     reply.reset();
     update.reset();
     changeLayer.reset();
@@ -562,7 +552,7 @@ export function CommentDetail({
   }
 
   function submitReply() {
-    if ((!body.trim() && !reply.locked) || reply.isPending || uploading.current || draft.isPending) return;
+    if ((!body.trim() && !reply.locked) || reply.isPending || uploading.current) return;
     reply.mutate();
   }
 
@@ -965,12 +955,11 @@ export function CommentDetail({
           <button
             type="button"
             className="bl-cd-tool"
-            aria-busy={draft.isPending}
-            disabled={draft.isPending || !workspaceId || reply.locked || reply.isPending}
-            onClick={() => draft.mutate()}
+            disabled={reply.locked || reply.isPending}
+            onClick={() => openAssistant(`Draft a reply${comment.layer === "client" ? " to the client" : ""} for ticket ${ticketRef(comment)}.`)}
           >
             <SparkleIcon />
-            {draft.isPending ? "Writing..." : "Write a reply for me"}
+            Write a reply for me
           </button>
           <button type="button" className="bl-cd-tool" onClick={() => setDevTask(devTaskText(comment, replies, page))}>
             <CodeIcon />
@@ -1023,12 +1012,6 @@ export function CommentDetail({
             {send.error instanceof Error ? send.error.message : "Could not send this comment."}
           </p>
         )}
-        {draft.isError && (
-          <p role="alert" className="bl-error">
-            {aiErrorMessage(draft.error, "Could not draft a reply right now.")}
-          </p>
-        )}
-        {replySuggestion && <div className="bl-form"><p>{replySuggestion}</p><div className="bl-chip-row"><button type="button" className="bl-quiet" disabled={reply.locked || reply.isPending} onClick={() => { setBody(replySuggestion); setMentionedUserIds([]); setReplySuggestion(null); }}>{body.trim() ? "Replace reply with suggestion" : "Use suggested reply"}</button><button type="button" className="bl-quiet" onClick={() => setReplySuggestion(null)}>Dismiss suggestion</button></div></div>}
         <MentionsInput
           value={body}
           readOnly={reply.locked || reply.isPending}
@@ -1092,7 +1075,7 @@ export function CommentDetail({
           </p>
         )}
         <div className="bl-cd-actions">
-          <button type="submit" className="bl-button" disabled={reply.isPending || isUploading || recording || draft.isPending || !body.trim()}>
+          <button type="submit" className="bl-button" disabled={reply.isPending || isUploading || recording || !body.trim()}>
             {reply.isPending ? "Posting…" : reply.locked ? "Retry reply save" : "Post reply"}
           </button>
           {canEdit && (

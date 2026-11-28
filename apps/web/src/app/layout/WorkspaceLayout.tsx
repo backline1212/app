@@ -7,14 +7,16 @@ import { invalidateTicketsAndDashboard, qk } from "../../lib/query-keys";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { NO_WORKSPACE_ACCESS, useWorkspaceContext } from "./useWorkspaceContext";
 import { DashboardSidebar } from "./DashboardSidebar";
+import { AssistantHost } from "../../features/assistant/AssistantHost";
 import { AccountModal } from "../../features/auth/AccountModal";
 import { useAuth } from "../../features/auth/AuthContext";
 import { GlobalSearch } from "../../features/dashboard/GlobalSearch";
 import { NotificationBell } from "../../features/notifications/NotificationBell";
+import { useAssistantStore } from "../../stores/assistantStore";
 import { useConnectionStore } from "../../stores/connectionStore";
 import { BrandMark } from "../../components/BrandMark";
 import { PlusIcon } from "../../components/icons";
-import { CloseIcon, MenuIcon } from "./sidebar-icons";
+import { CloseIcon, MenuIcon, SparklesIcon } from "./sidebar-icons";
 import { ProjectForm } from "../../features/projects/ProjectForm";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { AccessSync } from "../AccessSync";
@@ -46,6 +48,8 @@ export function WorkspaceLayout() {
   const cache = useQueryClient();
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  const assistantOpen = useAssistantStore((state) => state.open);
+  const toggleAssistant = useAssistantStore((state) => state.toggle);
   // Every top-level comment is a "ticket" candidate regardless of which page created it
   // (dashboard/repository.py's root_pipeline has no is_standalone filter - an asset or
   // project review comment shows up in the Tickets list and dashboard counts the same
@@ -166,6 +170,9 @@ export function WorkspaceLayout() {
           <span className="bl-mobile-brand"><BrandMark compact /></span>
           <GlobalSearch key={workspace.id} workspaceId={workspace.id} workspaceSlug={workspace.slug} />
           <div className="bl-topbar-actions">
+            <button type="button" className="bl-quiet bl-ask" aria-label="Backline AI" aria-expanded={assistantOpen} onClick={toggleAssistant}>
+              <SparklesIcon /> <span>Backline AI</span>
+            </button>
             <ThemeToggle />
             <NotificationBell />
             <button type="button" className="bl-button bl-topbar-create" onClick={() => setCreateProjectOpen(true)}>
@@ -189,6 +196,7 @@ export function WorkspaceLayout() {
           <Outlet context={{ workspace }} />
         </div>
       </div>
+      <AssistantHost workspace={workspace} />
       {createProjectOpen && <ProjectForm workspace={workspace} onClose={() => setCreateProjectOpen(false)} />}
     </div>
   );

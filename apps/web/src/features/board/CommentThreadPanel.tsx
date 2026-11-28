@@ -14,6 +14,7 @@ import { patchProjectComment } from "../../lib/comment-cache";
 import { renderWithMentions } from "../../lib/mentions";
 import { invalidateTicketsAndDashboard, qk } from "../../lib/query-keys";
 import { ticketRef } from "../../lib/ticket-ref";
+import { useAssistantStore } from "../../stores/assistantStore";
 import { isClosed, STATUS_LABELS, WORKFLOW_STATUSES } from "../../lib/workflow";
 import { MentionsInput } from "../comments/MentionsInput";
 import { COMMENT_TAGS, PRIORITY_META, PRIORITY_ORDER, dueMeta } from "../projects/panel/comments/types";
@@ -25,7 +26,6 @@ import * as integrationsApi from "../integrations/api";
 import { providerName } from "../integrations/providers";
 import * as boardApi from "./api";
 import type { CommentLayer, CommentOut } from "./api";
-import { aiErrorMessage, summarizeThread, suggestReply } from "../ai/api";
 import { usePreparedReply } from "../comments/use-prepared-reply";
 import { useReviewDraftGuard } from "../comments/use-review-draft-guard";
 import { uploadReplyFiles } from "../comments/reply-uploads";
@@ -107,12 +107,7 @@ export function CommentThreadPanel({ comment, replies, projectId, projectName, o
   const [isUploading, setIsUploading] = useState(false);
   const uploading = useRef(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<string | null>(null);
-  const [summaryError, setSummaryError] = useState<string | null>(null);
-  const [suggestedReplies, setSuggestedReplies] = useState<string[]>([]);
-  const [isSummarizing, setIsSummarizing] = useState(false);
-  const [isSuggesting, setIsSuggesting] = useState(false);
-  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const openAssistant = useAssistantStore((state) => state.ask);
   const [editing, setEditing] = useState(false);
   const [draftBody, setDraftBody] = useState(comment.body);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -172,21 +167,14 @@ export function CommentThreadPanel({ comment, replies, projectId, projectName, o
       // the author themselves just posted appears immediately, not after a round trip.
       // Upsert by id, not a blind append: if the WS event already landed first, this
       // would otherwise add a second, duplicate copy of the same reply.
-      // A summary/suggestions generated before this reply describe a thread state that
-      // no longer exists - leaving them up would read as if they still apply to the
-      // (now longer) thread.
-      setSummary(null);
-      setSummaryError(null);
-      setSuggestedReplies([]);
-      setSuggestError(null);
     },
   });
   const editDirty = editing && draftBody.trim() !== comment.body;
   const guard = useReviewDraftGuard({
     draftName: editDirty ? "ticket text and reply" : "reply",
-    dirty: Boolean(body.trim() || attachments.length || suggestedReplies.length || editDirty), pending: replyMutation.isPending || isUploading || isSuggesting,
+    dirty: Boolean(body.trim() || attachments.length || editDirty), pending: replyMutation.isPending || isUploading,
     unconfirmed: replyMutation.locked,
-    discard: () => { replyMutation.reset(); setBody(""); setAttachments([]); setMentionedUserIds([]); setSuggestedReplies([]); setEditing(false); setDraftBody(comment.body); },
+    discard: () => { replyMutation.reset(); setBody(""); setAttachments([]); setMentionedUserIds([]); setEditing(false); setDraftBody(comment.body); },
   });
 
   const updateMutation = useMutation({
@@ -242,39 +230,14 @@ export function CommentThreadPanel({ comment, replies, projectId, projectName, o
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if ((!body.trim() && !replyMutation.locked) || uploading.current || isSuggesting) return;
+    if ((!body.trim() && !replyMutation.locked) || uploading.current) return;
     replyMutation.mutate();
   }
 
-  async function handleSummarize() {
-    if (!workspaceQuery.data?.id) return;
-    setIsSummarizing(true);
-    setSummaryError(null);
-    try {
-      const res = await summarizeThread(workspaceQuery.data.id, projectId, comment.id);
-      setSummary(res.summary);
-    } catch (err) {
-      // Shown as an error, not inside the "AI Summary" box as if the AI had said it.
-      setSummaryError(aiErrorMessage(err, "Could not summarize this thread right now."));
-    } finally {
-      setIsSummarizing(false);
-      void queryClient.invalidateQueries({ queryKey: qk.aiUsage(workspaceQuery.data.id) });
-    }
-  }
-
-  async function handleSuggestReply() {
-    if (!workspaceQuery.data?.id) return;
-    setIsSuggesting(true);
-    setSuggestError(null);
-    try {
-      const res = await suggestReply(workspaceQuery.data.id, projectId, comment.id);
-      setSuggestedReplies(res.suggestions);
-    } catch (err) {
-      setSuggestError(aiErrorMessage(err, "Could not suggest replies right now."));
-    } finally {
-      setIsSuggesting(false);
-      void queryClient.invalidateQueries({ queryKey: qk.aiUsage(workspaceQuery.data.id) });
-    }
+  // These open Backline AI with the request ready. The ticket window is modal, so it
+  // closes first (asking before it drops an unsent draft).
+  function askAssistant(request: string) {
+    guard.requestLeave(() => { onClose(); openAssistant(request); });
   }
 
   const latestFixId = [...replies].reverse().find((reply) => reply.fix)?.id;
@@ -435,19 +398,11 @@ export function CommentThreadPanel({ comment, replies, projectId, projectName, o
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 className="bl-group-title">Conversation</h2>
           {canComment && (
-            <button type="button" className="bl-quiet" onClick={handleSummarize} disabled={isSummarizing}>
-              {isSummarizing ? "Summarizing…" : "✨ Summarize"}
+            <button type="button" className="bl-quiet" onClick={() => askAssistant(`Summarize ticket ${ticketRef(comment)}: what was asked, what changed and what is still open.`)}>
+              ✨ Summarize
             </button>
           )}
         </div>
-
-        {summaryError && <p role="alert" className="bl-error">{summaryError}</p>}
-        {summary && (
-          <div className="bl-attention" style={{ padding: "10px", marginBottom: "16px", borderRadius: "4px" }}>
-            <strong>✨ AI Summary:</strong>
-            <p style={{ marginTop: "4px" }}>{summary}</p>
-          </div>
-        )}
 
         <ThreadMessage comment={comment}>
           {editing ? (
@@ -497,19 +452,15 @@ export function CommentThreadPanel({ comment, replies, projectId, projectName, o
           <div className="bl-form"><p className="bl-inline-note">You can read this thread but not reply. Ask a project manager for commenter access.</p>{(body.trim() || replyMutation.locked) && <><textarea className="bl-input" aria-label="Retained reply draft" value={body} readOnly /><button type="button" className="bl-quiet" onClick={() => void replyMutation.copyText()}>Copy reply text</button>{replyMutation.copyStatus && <p role="status">{replyMutation.copyStatus}</p>}</>}</div>
         ) : (
         <form onSubmit={handleSubmit} className="bl-form bl-flush">
-          <label>
+          <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               Reply
-              <button type="button" className="bl-quiet" onClick={handleSuggestReply} disabled={isSuggesting || replyMutation.locked || replyMutation.isPending}>
-                {isSuggesting ? "Suggesting…" : "✨ Suggest replies"}
+              <button type="button" className="bl-quiet" disabled={replyMutation.locked || replyMutation.isPending} onClick={() => askAssistant(`Draft a reply${comment.layer === "client" ? " to the client" : ""} for ticket ${ticketRef(comment)}.`)}>
+                ✨ Suggest replies
               </button>
             </div>
-            {suggestError && (
-              <p role="alert" className="bl-error" style={{ marginTop: "-4px" }}>
-                {suggestError}
-              </p>
-            )}
             <MentionsInput
+              aria-label="Reply"
               value={body}
               readOnly={replyMutation.locked || replyMutation.isPending}
               maxLength={10_000}
@@ -525,23 +476,7 @@ export function CommentThreadPanel({ comment, replies, projectId, projectName, o
                 }
               }}
             />
-          </label>
-
-          {suggestedReplies.length > 0 && (
-            <div className="bl-chip-row" style={{ marginTop: "-8px", marginBottom: "8px" }}>
-              {suggestedReplies.map((reply, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="bl-chip bl-quiet"
-                  onClick={() => { setBody(reply); setMentionedUserIds([]); }}
-                  disabled={replyMutation.locked || replyMutation.isPending}
-                >
-                  {reply}
-                </button>
-              ))}
-            </div>
-          )}
+          </div>
 
           {attachments.length > 0 && (
             <div className="bl-chip-row">
@@ -590,7 +525,7 @@ export function CommentThreadPanel({ comment, replies, projectId, projectName, o
             {canEdit && (
               <button type="button" className="bl-quiet" disabled={updateMutation.isPending} onClick={() => toggleResolved()}>{closed ? "Reopen" : "Resolve"}</button>
             )}
-            <button className="bl-button" disabled={replyMutation.isPending || isUploading || isSuggesting || !body.trim()} title="Post reply (⌘/Ctrl+Enter)">
+            <button className="bl-button" disabled={replyMutation.isPending || isUploading || !body.trim()} title="Post reply (⌘/Ctrl+Enter)">
               {replyMutation.isPending ? "Posting…" : replyMutation.locked ? "Retry reply save" : "Post reply"}
             </button>
           </div>

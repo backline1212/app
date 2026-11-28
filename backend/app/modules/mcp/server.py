@@ -10,11 +10,11 @@ in modules/mcp/tools.py; this file only registers it.
 """
 
 from collections.abc import Awaitable
-from typing import Annotated, Literal, TypeVar
+from typing import Annotated, Any, Literal, TypeVar
 
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.settings import AuthSettings
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP, Image
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import AnyHttpUrl, Field
@@ -185,6 +185,15 @@ async def get_ticket(ticket: TicketRef) -> str:
     return await _run(tools.get_ticket(get_db(), actor, ticket))
 
 
+@mcp.tool(title="Get ticket screenshot", annotations=_READ, structured_output=False)
+async def get_ticket_screenshot(ticket: TicketRef) -> list[Any]:
+    """The picture captured with a ticket, as an image, with where the reviewer's pin
+    sits on it. Use it when the question is about how something looks."""
+    actor = await _actor()
+    note, picture = await _run(tools.ticket_screenshot(get_db(), actor, ticket))
+    return [note] if picture is None else [note, Image(data=picture, format="jpeg")]
+
+
 @mcp.tool(title="Generate implementation prompt", annotations=_READ)
 async def generate_implementation_prompt(comment_id: TicketRef) -> str:
     """A ready-to-work brief for fixing one ticket: what the reviewer asked for, the
@@ -260,7 +269,7 @@ async def submit_fix(
 ) -> str:
     """Report that a ticket is fixed: posts a team reply with the summary and links and
     moves the ticket to "in review" so a person can verify and resolve or reopen it.
-    Needs a read & write token."""
+    Refused on a resolved or won't-fix ticket. Needs a read & write token."""
     actor = await _actor()
     return await _run(
         tools.submit_fix(

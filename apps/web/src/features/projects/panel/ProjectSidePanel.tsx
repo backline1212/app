@@ -2,35 +2,30 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { ProjectOut } from "../api";
-import { AiTab } from "./AiTab";
 import { CommentsTab } from "./CommentsTab";
 import { DetailsTab } from "./DetailsTab";
 import {
   CommentsIcon,
   DetailsIcon,
   IntegrationsIcon,
-  McpIcon,
   SparkleIcon,
 } from "./icons";
 import { IntegrationsTab } from "./IntegrationsTab";
-import { McpTab } from "./McpTab";
+import { useAssistantStore } from "../../../stores/assistantStore";
 import { projectCan } from "../../../lib/project-roles";
 
-type TabId = "details" | "comments" | "mcp" | "integrations" | "ai";
+type TabId = "details" | "comments" | "integrations";
 
 const TABS: { id: TabId; label: string; icon: typeof DetailsIcon }[] = [
   { id: "details", label: "Details", icon: DetailsIcon },
   { id: "comments", label: "Comments", icon: CommentsIcon },
-  { id: "mcp", label: "MCP", icon: McpIcon },
   { id: "integrations", label: "Integrations", icon: IntegrationsIcon },
 ];
 
 const TAB_TITLES: Record<TabId, string> = {
   details: "About this project",
   comments: "Comments",
-  mcp: "MCP server",
   integrations: "Integrations",
-  ai: "BugHunt AI",
 };
 
 interface ProjectSidePanelProps {
@@ -77,14 +72,15 @@ export function ProjectSidePanel({
   onMovePin,
   openCommentRequest,
 }: ProjectSidePanelProps) {
-  // BugHunt AI scans a live website; image and PDF projects have nothing for it to load.
+  // BugHunt reviews a live website's open comments; offered on website projects.
   const isWebsite = (project.project_type ?? "website") === "website";
+  const ask = useAssistantStore((state) => state.ask);
   // Persist panel choice without replacing the page/thread/filter parameters.
   // Legacy thread/comment links open Comments when no explicit panel was chosen.
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedPanel = searchParams.get("panel");
   const activeTab: TabId | null = requestedPanel === "closed" ? null
-    : requestedPanel && Object.prototype.hasOwnProperty.call(TAB_TITLES, requestedPanel) && (isWebsite || requestedPanel !== "ai") ? requestedPanel as TabId
+    : requestedPanel && Object.prototype.hasOwnProperty.call(TAB_TITLES, requestedPanel) ? requestedPanel as TabId
     : searchParams.get("thread") || searchParams.get("comment") ? "comments" : null;
   const setActiveTab = useCallback((id: TabId | null) => {
     setSearchParams(previous => {
@@ -95,17 +91,10 @@ export function ProjectSidePanel({
   }, [setSearchParams]);
   const openedRequest = useRef<number | null>(null);
 
-  // BugHunt AI's "view" on a finding opens that comment's detail the same way a pin
-  // click does; whichever asked last wins.
-  const [aiOpenRequest, setAiOpenRequest] = useState<{ commentId: string; nonce: number } | null>(null);
   // A request is acted on once: reopening the Comments tab later mustn't jump back to
   // the comment some earlier pin click asked for.
   const [handledNonce, setHandledNonce] = useState(0);
-  const newestRequest =
-    aiOpenRequest && (!openCommentRequest || aiOpenRequest.nonce > openCommentRequest.nonce)
-      ? aiOpenRequest
-      : openCommentRequest ?? null;
-  const latestOpenRequest = newestRequest && newestRequest.nonce > handledNonce ? newestRequest : null;
+  const latestOpenRequest = openCommentRequest && openCommentRequest.nonce > handledNonce ? openCommentRequest : null;
 
   // Whatever tab (if any) was open before, a pin click brings up Comments.
   useEffect(() => {
@@ -163,26 +152,11 @@ export function ProjectSidePanel({
                 onOpenRequestHandled={setHandledNonce}
               />
             )}
-            {activeTab === "mcp" && (
-              <McpTab workspaceId={workspaceId} workspaceSlug={workspaceSlug} />
-            )}
             {activeTab === "integrations" && (
               <IntegrationsTab
                 project={project}
                 workspaceId={workspaceId}
                 workspaceSlug={workspaceSlug}
-              />
-            )}
-            {activeTab === "ai" && (
-              <AiTab
-                workspaceId={workspaceId}
-                projectId={project.id}
-                canEdit={projectCan(project, "edit")}
-                onViewComment={(commentId) => {
-                  onRevealComment?.(commentId);
-                  setAiOpenRequest({ commentId, nonce: Date.now() });
-                  setActiveTab("comments");
-                }}
               />
             )}
           </div>
@@ -203,17 +177,23 @@ export function ProjectSidePanel({
           </button>
         ))}
 
-        {isWebsite && <button
-          onClick={() => toggleTab("ai")}
-          aria-pressed={activeTab === "ai"}
-          aria-label="BugHunt AI"
-          className={`bl-review-panel-tab bl-review-ai-tab ${activeTab === "ai" ? "is-active" : ""}`}
-        >
-          <span className="bl-review-ai-mark">
-            <SparkleIcon width={13} height={13} stroke="none" fill="currentColor" />
-          </span>
-          <span>BugHunt AI</span>
-        </button>}
+        {isWebsite && projectCan(project, "edit") && (
+          <button
+            type="button"
+            onClick={() => ask(`Check the open tickets in the project "${project.name}": rank them by severity, point out likely duplicates and propose priority changes.`)}
+            aria-label="BugHunt AI"
+            className="bl-review-panel-tab bl-review-ai-tab"
+          >
+            <span className="bl-review-ai-mark">
+              <SparkleIcon width={13} height={13} stroke="none" fill="currentColor" />
+            </span>
+            <span>BugHunt AI</span>
+          </button>
+        )}
+        <button type="button" onClick={() => ask()} aria-label="Backline AI" className="bl-review-panel-tab bl-review-ask-tab">
+          <SparkleIcon />
+          <span>Backline AI</span>
+        </button>
       </nav>
     </div>
   );
