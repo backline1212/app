@@ -55,6 +55,8 @@ export function GetStartedCard({
   const key = (name: string) => `backline:get-started-${name}:${workspace.id}`;
   const [dismissed, setDismissed] = useState(() => readFlag(key("dismissed")));
   const [folded, setFolded] = useState(() => readFlag(key("folded")));
+  // Copying the review link finishes the second step; a real comment does too.
+  const [linkCopied, setLinkCopied] = useState(() => readFlag(key("link-copied")));
   // null: the next step is open; -1: the person closed every row.
   const [picked, setPicked] = useState<number | null>(null);
   // Held here so closing a row does not lose a project that is being created.
@@ -64,9 +66,10 @@ export function GetStartedCard({
   const ready = Boolean(projects) && memberCount !== undefined;
   const real = (projects ?? []).filter((project) => !project.is_sample && !project.archived_at);
   const firstReal = real[0];
+  const received = real.some((project) => (stats.get(project.id)?.total ?? 0) > 0);
   const done = [
     real.length > 0,
-    real.some((project) => (stats.get(project.id)?.total ?? 0) > 0),
+    received || (linkCopied && real.length > 0),
     (memberCount ?? 0) > 1,
     (integrations.data?.length ?? 0) > 0,
   ];
@@ -102,13 +105,14 @@ export function GetStartedCard({
     { title: "Connect Slack, Jira or GitHub", note: "Posts new feedback there", detail: "New feedback posts where your team already works.", optional: true },
   ];
 
-  if (complete) {
+  // The row just finished stays in view before the list gives way to this line.
+  if (complete && picked !== 1) {
     return (
       <section className="bl-setup is-complete" aria-labelledby="bl-setup-title">
         <span className="bl-setup-ring" data-status="done" aria-hidden="true" />
         <div>
           <h2 id="bl-setup-title">Setup complete</h2>
-          <p>{done[3] ? "A tool is connected for new feedback." : "Your first review is running."}</p>
+          <p>{done[3] ? "A tool is connected for new feedback." : received ? "Your first review is running." : "Your review link is ready to send."}</p>
         </div>
         {!done[3] && <Link className="bl-quiet" to={`/w/${workspace.slug}/integrations`}>Connect a tool</Link>}
         <button type="button" className="bl-setup-toggle" onClick={dismiss}>Dismiss</button>
@@ -135,19 +139,18 @@ export function GetStartedCard({
                 <button type="button" className="bl-setup-row" aria-expanded={isOpen} onClick={() => setPicked(isOpen ? -1 : i)}>
                   <span className="bl-setup-ring" data-status={done[i] ? "done" : "todo"} aria-hidden="true" />
                   <span className="bl-setup-title">{step.title}{step.optional && <em> Optional</em>}</span>
-                  <span className="bl-setup-note">{step.note}</span>
+                  <span className="bl-setup-note">{i === 1 && done[1] && !received ? "Link copied. Waiting for a comment" : step.note}</span>
                   <span className="bl-setup-side">
-                    {done[i] && !isOpen
+                    {done[i]
                       ? <span className="bl-setup-done"><Tick />Done</span>
                       : <span className="bl-setup-arrow"><Chevron /></span>}
-                    {done[i] && isOpen && <span className="sr-only">Done</span>}
                   </span>
                 </button>
                 {isOpen && (
                   <div className="bl-setup-detail">
                     <p>{step.detail}</p>
                     {i === 0 && <ProjectStep project={firstReal} workspaceSlug={workspace.slug} quick={quick} />}
-                    {i === 1 && <FeedbackStep workspaceId={workspace.id} project={firstReal} received={done[1]} onShare={onShare} onFirstStep={() => setPicked(0)} />}
+                    {i === 1 && <FeedbackStep workspaceId={workspace.id} project={firstReal} received={received} copied={linkCopied} onCopied={() => { setLinkCopied(true); writeFlag(key("link-copied"), true); setPicked(1); }} onShare={onShare} onFirstStep={() => setPicked(0)} />}
                     {i === 2 && <InviteStep workspace={workspace} memberCount={memberCount!} />}
                     {i === 3 && <ConnectStep workspace={workspace} connected={integrations.data ?? []} />}
                   </div>
@@ -212,17 +215,19 @@ function ProjectStep({ project, workspaceSlug, quick }: {
   );
 }
 
-function FeedbackStep({ workspaceId, project, received, onShare, onFirstStep }: {
+function FeedbackStep({ workspaceId, project, received, copied, onCopied, onShare, onFirstStep }: {
   workspaceId: string;
   project: api.ProjectOut | undefined;
   received: boolean;
+  copied: boolean;
+  onCopied: () => void;
   onShare: (project: api.ProjectOut) => void;
   onFirstStep: () => void;
 }) {
   const canShare = Boolean(project && projectCan(project, "edit"));
   const links = useQuery({ queryKey: qk.shareLinks(project?.id ?? ""), queryFn: () => shareLinksApi.listShareLinks(project!.id), enabled: canShare && !received });
   const domain = useReviewDomain(workspaceId);
-  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const [failed, setFailed] = useState(false);
 
   if (received) return <Result>A comment has arrived on your project.</Result>;
   if (!project) {
@@ -247,16 +252,16 @@ function FeedbackStep({ workspaceId, project, received, onShare, onFirstStep }: 
   }
   const address = reviewLinkUrl(link.token, domain);
   async function copyLink() {
-    try { await navigator.clipboard.writeText(address); setCopy("copied"); } catch { setCopy("failed"); }
+    try { await navigator.clipboard.writeText(address); setFailed(false); onCopied(); } catch { setFailed(true); }
   }
   return (
     <>
       <div className="bl-setup-form">
         <input className="bl-input" readOnly aria-label={`Review link for ${project.name}`} value={address} onFocus={(event) => event.target.select()} />
-        <button type="button" className="bl-button" onClick={() => void copyLink()}>{copy === "copied" ? "Copy again" : "Copy review link"}</button>
+        <button type="button" className={copied ? "bl-quiet bl-setup-copied" : "bl-button"} onClick={() => void copyLink()}>{copied ? <><Tick />Copied. Copy again</> : "Copy review link"}</button>
       </div>
-      {copy === "copied" && <p className="bl-setup-wait" role="status"><i aria-hidden="true" />Link copied. Waiting for the first comment.</p>}
-      {copy === "failed" && <p className="bl-error" role="alert">Select the link and copy it manually.</p>}
+      {copied && <p className="bl-setup-wait" role="status"><i aria-hidden="true" />Link copied. Send it to your client; their first comment shows up here.</p>}
+      {failed && <p className="bl-error" role="alert">Select the link and copy it manually.</p>}
     </>
   );
 }
@@ -314,7 +319,8 @@ function ConnectStep({ workspace, connected }: { workspace: WorkspaceOut; connec
       <div className="bl-setup-tools" role="group" aria-label="Choose a tool">
         {TOOLS.map((item) => (
           <button key={item.type} type="button" aria-pressed={choice === item.type} onClick={() => setChoice(choice === item.type ? null : item.type)}>
-            <ProviderMark provider={item} size={22} />{item.name}
+            <ProviderMark provider={item} size={36} />
+            <span><strong>{item.name}</strong><small>{item.kind === "notifier" ? "Posts to a channel" : "Files issues"}</small></span>
           </button>
         ))}
         <Link className="bl-text-link" to={`/w/${workspace.slug}/integrations`}>All integrations</Link>

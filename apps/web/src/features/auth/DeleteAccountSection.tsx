@@ -46,13 +46,13 @@ export function DeleteAccountSection() {
   });
 
   return (
-    <div className="bl-acct-danger" data-enter-guard="">
-      <p className="bl-acct-lbl">Delete account</p>
+    <section className="bl-acct-card bl-acct-danger" data-enter-guard="" aria-labelledby="bl-acct-delete">
+      <header><h3 id="bl-acct-delete">Delete account</h3></header>
       {stage === "idle" && (
-        <>
-          <p className="bl-acct-hint">Removes your name, email and sign-in from Backline. Your comments stay in their threads as "Deleted user".</p>
-          <div className="bl-acct-inline"><button type="button" className="bl-quiet bl-danger-text" disabled={busy} onClick={() => void start()}>{busy ? "Checking…" : "Delete my account…"}</button></div>
-        </>
+        <div className="bl-acct-danger-row">
+          <p>Removes your name, email and sign-in from Backline. Your comments stay in their threads as "Deleted user".</p>
+          <button type="button" className="bl-quiet bl-acct-delete-start" disabled={busy} onClick={() => void start()}>{busy ? "Checking…" : "Delete my account…"}</button>
+        </div>
       )}
       {stage !== "idle" && preview && (
         <div className="bl-acct-delete-plan">
@@ -89,6 +89,6 @@ export function DeleteAccountSection() {
         </div>
       )}
       {error && <p role="alert" className="bl-acct-err">{error}</p>}
-    </div>
+    </section>
   );
 }

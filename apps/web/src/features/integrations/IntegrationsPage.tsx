@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 
 import { SearchIcon } from "../../components/icons";
@@ -222,13 +222,15 @@ export function IntegrationsPage() {
               const count = countByType.get(provider.type) ?? 0;
               const isOpen = connecting === provider.type;
               return (
-                <article key={provider.type} className={`bl-int-tile${isOpen ? " is-open" : ""}`}>
+                <article key={provider.type} className={`bl-int-tile${isOpen ? " is-open" : ""}`} style={{ "--brand": provider.color } as CSSProperties}>
                   <div className="bl-int-tile-head">
-                    <ProviderMark provider={provider} size={40} />
-                    <strong>{provider.name}</strong>
+                    <ProviderMark provider={provider} size={isOpen ? 48 : 64} />
                     {count > 0 && <span className="bl-int-state">Connected{count > 1 ? ` · ${count}` : ""}</span>}
                   </div>
-                  <p>{provider.blurb}</p>
+                  <div className="bl-int-tile-copy">
+                    <strong>{provider.name}</strong>
+                    <p>{provider.blurb}</p>
+                  </div>
                   {isOpen ? (
                     <ConnectForm
                       provider={provider}
@@ -238,8 +240,8 @@ export function IntegrationsPage() {
                       onCancel={() => setConnecting(null)}
                     />
                   ) : (
-                    <button type="button" className="bl-quiet" aria-label={`${count > 0 ? "Add another" : "Connect"} ${provider.name}`} onClick={() => setConnecting(provider.type)}>
-                      {count > 0 ? "Add another" : "Connect"}
+                    <button type="button" className="bl-int-connect" aria-label={`${count > 0 ? "Add another" : "Connect"} ${provider.name}`} onClick={() => setConnecting(provider.type)}>
+                      {count > 0 ? "Add another" : "Connect"}<span aria-hidden="true">→</span>
                     </button>
                   )}
                 </article>

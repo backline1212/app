@@ -5439,3 +5439,10 @@ database migration, or production deployment is claimed.
 - One-off client move check on a temporary database: 6 of 6. Web typecheck, lint and build;
   backend ruff and mypy; API types regenerated.
 - Not verified: the full move in a browser after this change.
+
+# 2026-11-28: Design review changes to the preview screens (TDR-0249)
+
+- Web typecheck, lint and build; backend ruff and mypy on the merged branch.
+- Edge screenshots of each changed screen with made-up API data; copy-link completes the
+  setup step.
+- Not verified: against a real API, other browsers, screen readers, apps/e2e.

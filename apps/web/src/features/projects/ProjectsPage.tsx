@@ -51,6 +51,12 @@ const HEALTH_FILTERS = [
   { id: "blocked", label: "Blocked" },
   { id: "resolved", label: "Resolved" },
 ] as const;
+const HEALTH_COLORS = {
+  active: STATUS_COLORS.in_progress,
+  review: STATUS_COLORS.in_review,
+  blocked: STATUS_COLORS.blocked,
+  resolved: STATUS_COLORS.resolved,
+};
 type ProjectStats = Awaited<ReturnType<typeof getDashboard>>["project_stats"][number];
 
 function matchesHealth(key: string, stats: ProjectStats | undefined) {
@@ -226,8 +232,8 @@ export function ProjectsPage() {
         )}
         {total > 0 && (
           <div className="bl-project-bar" role="img" aria-label={`${resolved} of ${total} comments resolved`}>
-            {BAR_STATUSES.map((k) => (s?.status_counts?.[k] ?? 0) > 0 && <i key={k} style={{ flex: s?.status_counts?.[k] ?? 0, background: STATUS_COLORS[k] }} />)}
-            {resolved > 0 && <i style={{ flex: resolved, background: STATUS_COLORS.resolved }} />}
+            {BAR_STATUSES.map((k) => (s?.status_counts?.[k] ?? 0) > 0 && <i key={k} title={`${STATUS_LABELS[k]}: ${s?.status_counts?.[k]}`} style={{ flex: s?.status_counts?.[k] ?? 0, background: STATUS_COLORS[k] }} />)}
+            {resolved > 0 && <i title={`${STATUS_LABELS.resolved}: ${resolved}`} style={{ flex: resolved, background: STATUS_COLORS.resolved }} />}
           </div>
         )}
         <div className="bl-project-stats"><Link to={`/w/${workspace.slug}/tickets?project_id=${p.id}&open=1`}><strong>{open}</strong> open</Link><span><strong>{resolved}</strong> resolved</span><small>{timeAgo(s?.last_activity_at ?? p.updated_at)}</small></div>
@@ -304,7 +310,7 @@ export function ProjectsPage() {
       )}
 
       {!noProjects && <>
-      <div className="bl-tabs" aria-label="Project types">{[['all', 'All projects'], ['website', 'Website'], ['webapp', 'Web App'], ['mobile', 'Mobile App'], ['image', 'Images'], ['pdf', 'PDF']].filter(([key]) => key === "all" || isLaunchProjectKind(key) || (projects.data ?? []).some((p) => projectKind(p) === key)).map(([key, label]) => <button key={key} aria-pressed={type === key} onClick={() => filter("type", key)}>{label}<span className="bl-count">{(projects.data ?? []).filter((p) => Boolean(p.archived_at) === archived && (key === "all" || projectKind(p) === key)).length}</span></button>)}</div>
+      <div className="bl-ptabs" role="group" aria-label="Project types">{[['all', 'All projects'], ['website', 'Website'], ['webapp', 'Web App'], ['mobile', 'Mobile App'], ['image', 'Images'], ['pdf', 'PDF']].filter(([key]) => key === "all" || isLaunchProjectKind(key) || (projects.data ?? []).some((p) => projectKind(p) === key)).map(([key, label]) => <button key={key} aria-pressed={type === key} onClick={() => filter("type", key)}>{label}<span className="bl-count">{(projects.data ?? []).filter((p) => Boolean(p.archived_at) === archived && (key === "all" || projectKind(p) === key)).length}</span></button>)}</div>
 
       <>
 
@@ -316,10 +322,11 @@ export function ProjectsPage() {
         </div>
       )}
 
-      <div className="bl-filter-bar">
-        <div className="bl-segment" role="group" aria-label="Filter projects">
+      <div className="bl-filter-bar bl-pfilters">
+        <div className="bl-pchips" role="group" aria-label="Filter projects">
           {HEALTH_FILTERS.map((f) => (
             <button key={f.id} type="button" aria-pressed={health === f.id} onClick={() => filter("status", f.id === "all" ? "" : f.id)}>
+              {f.id !== "all" && <i aria-hidden="true" style={{ background: HEALTH_COLORS[f.id] }} />}
               {f.label}<span className="bl-count">{inScope.filter((p) => matchesHealth(f.id, stats.get(p.id))).length}</span>
             </button>
           ))}
@@ -339,12 +346,6 @@ export function ProjectsPage() {
           ]} />
         </div>
       </div>
-
-      {!archived && visible.length > 0 && (
-        <div className="bl-legend" aria-hidden="true">
-          {([...BAR_STATUSES, "resolved"] as const).map((k) => <span key={k}><i style={{ background: STATUS_COLORS[k] }} />{STATUS_LABELS[k]}</span>)}
-        </div>
-      )}
 
       {projects.isLoading ? <>
         <p role="status" className="sr-only">Loading projects…</p>

@@ -39,6 +39,33 @@ function passwordScore(value: string): number {
   return score;
 }
 
+/** The meter under a new password, with the four things it counts. Only the length is
+ * required; the rest make the password stronger. */
+function PasswordStrength({ id, value }: { id: string; value: string }) {
+  const score = passwordScore(value);
+  const checks = [
+    { label: `${PASSWORD_MIN_LENGTH}+ characters`, met: value.length >= PASSWORD_MIN_LENGTH },
+    { label: "Upper and lower case", met: /[a-z]/.test(value) && /[A-Z]/.test(value) },
+    { label: "Number", met: /\d/.test(value) },
+    { label: "Symbol", met: /[^\w\s]/.test(value) },
+  ];
+  return (
+    <div className={`lg-bar s${score}`} id={id}>
+      <div className="lg-bar-top">
+        <span className="lg-bar-track" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span className="lg-bar-word" role="status" aria-live="polite">{value ? STRENGTH_LABELS[score] : "Strength"}</span>
+      </div>
+      <ul>
+        {checks.map((check) => (
+          <li key={check.label} className={check.met ? "is-met" : undefined}>
+            {check.label}<span className="sr-only">{check.met ? ": done" : ": not yet"}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function LoginPage() {
   // A workspace's own review domain shows its client portal instead of sign-in.
   const portal = useClientPortal();
@@ -585,10 +612,7 @@ function SignInPage() {
                       {showPassword ? "HIDE" : "SHOW"}
                     </button>
                   </span>
-                  <div className={`lg-bar s${passwordScore(password)}`} id="lgBar" role="status" aria-live="polite">
-                    <i /><i /><i /><i />
-                    <span>{password ? STRENGTH_LABELS[passwordScore(password)] : "Strength"}</span>
-                  </div>
+                  <PasswordStrength id="lgBar" value={password} />
                 </div>
 
                 <label className="lg-check">
@@ -780,10 +804,7 @@ function SignInPage() {
                       {showPassword ? "HIDE" : "SHOW"}
                     </button>
                   </span>
-                  <div className={`lg-bar s${passwordScore(newPassword)}`} id="lgNewPwBar" role="status" aria-live="polite">
-                    <i /><i /><i /><i />
-                    <span>{newPassword ? STRENGTH_LABELS[passwordScore(newPassword)] : "Strength"}</span>
-                  </div>
+                  <PasswordStrength id="lgNewPwBar" value={newPassword} />
                 </div>
                 {error && (
                   <p id={errorId} role="alert" className="lg-err">
