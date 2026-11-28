@@ -156,19 +156,19 @@ export function IntegrationsPage() {
         </section>
       )}
 
-      <div className="bl-int-toolbar">
-        <label className="bl-search-field bl-int-search">
-          <SearchIcon width={14} height={14} />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search integrations" aria-label="Search integrations" />
-        </label>
-        <div className="bl-segment" role="group" aria-label="Show integrations">
+      <div className="bl-int-bar">
+        <div className="bl-ptabs" role="group" aria-label="Show integrations">
           {VIEWS.map((item) => (
             <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setView(item.id)}>
               {item.label}
-              {item.id === "connected" && <span className="bl-count">{connected.length}</span>}
+              <span className="bl-count">{item.id === "all" ? PROVIDERS.length : item.id === "connected" ? connected.length : PROVIDERS.filter((provider) => provider.kind === item.id).length}</span>
             </button>
           ))}
         </div>
+        <label className="bl-int-find">
+          <SearchIcon width={15} height={15} />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search integrations" aria-label="Search integrations" />
+        </label>
       </div>
 
       {nothingShown && (
