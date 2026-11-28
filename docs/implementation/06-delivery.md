@@ -5452,3 +5452,11 @@ database migration, or production deployment is claimed.
 - Web typecheck, lint and build on the combined branch.
 - Edge with made-up API data: setup tick, integration cards, tabs and search.
 - Not verified: against a real API, other browsers, screen readers, apps/e2e.
+
+# 2026-11-28: Phone and tablet review for images and PDFs (TDR-0253)
+
+- Web typecheck, lint and build.
+- Edge with made-up API data as a guest on phone and tablet sizes, both orientations, and
+  desktop: layout, comment, kept draft, draw, pinch zoom, file switch.
+- Not verified: real iPhone, iPad or Android devices, the on-screen keyboard, PDF files, the
+  team's signed-in view, against a real API, screen readers, apps/e2e.

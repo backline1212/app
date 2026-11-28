@@ -1,0 +1,133 @@
+/* Phone and tablet file review (docs/tdr/0253). Every rule sits under .bl-touch, which
+   only touch devices get, so the desktop screen is untouched. Loaded after backline.css. */
+
+.bl-touch.bl-asset-workspace{height:100dvh;min-height:0}
+
+/* ── Top bar: back, file name (opens the file list), More ─────────────── */
+.bl-touch .bl-review-header{position:relative;flex-wrap:nowrap;align-items:center;gap:4px;min-height:54px;padding:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))}
+.bl-touch .bl-review-identity{flex:1;gap:6px}
+.bl-touch .bl-review-identity>.bl-review-icon-button{width:44px;height:44px}
+.bl-touch .bl-asset-brand,.bl-touch .bl-brand-logo{margin:0 7px}
+.bl-touch .bl-asset-heading{position:relative;display:flex;min-width:0;min-height:44px;flex:1;flex-direction:column;justify-content:center}
+.bl-touch .bl-review-title-line h1{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+.bl-touch .bl-review-environment{display:none}
+.bl-touch .bl-review-url{max-width:100%}
+.bl-touch .bl-review-url>span::after{content:" ▾"}
+.bl-touch-switch{position:absolute;inset:0;z-index:1;border:0;background:none}
+.bl-touch-more{width:44px;height:44px;flex:none;border:0;background:none;color:var(--ink);font-weight:700;letter-spacing:1px}
+.bl-touch-scrim{position:fixed;inset:0;z-index:80;border:0;background:rgba(11,11,11,.35)}
+
+/* More: the header tools become a sheet. */
+.bl-touch .bl-review-header-tools{display:none}
+.bl-touch.is-more-open .bl-review-header{z-index:90}
+.bl-touch.is-more-open .bl-review-header-tools{position:fixed;z-index:90;right:0;bottom:0;left:0;display:flex;width:auto;max-height:80dvh;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;margin:0;overflow:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;background:var(--bl-surface)}
+.bl-touch .bl-review-header-tools .bl-review-mode{display:none}
+.bl-touch-menu-items{display:flex;flex-direction:column}
+.bl-touch-menu-items>button{min-height:48px;padding:0 10px;border:0;border-radius:3px;background:none;color:var(--ink);text-align:left}
+.bl-touch-menu-items>button:disabled{opacity:.45}
+.bl-touch.is-more-open .bl-review-header-tools>.bl-review-control,
+.bl-touch.is-more-open .bl-review-header-tools>.bl-review-icon-button,
+.bl-touch.is-more-open .bl-review-header-tools .bl-theme-toggle,
+.bl-touch.is-more-open .bl-review-header-tools .bl-dropdown-trigger{width:100%;min-height:44px;justify-content:center}
+/* Icon-only buttons need words inside the More sheet. */
+.bl-touch.is-more-open .bl-review-header-tools>.bl-review-icon-button,.bl-touch.is-more-open .bl-review-header-tools .bl-theme-toggle{display:flex;gap:8px;border:0;justify-content:flex-start;padding:0 10px;font-size:14px}
+.bl-touch.is-more-open .bl-review-header-tools>.bl-review-control{justify-content:flex-start;border:0;padding:0 10px;font-size:14px}
+.bl-touch.is-more-open .bl-review-header-tools>.bl-review-icon-button::after{content:"Download original"}
+.bl-touch.is-more-open .bl-review-header-tools .bl-theme-toggle::after{content:"Light or dark theme"}
+.bl-touch.is-side.is-more-open .bl-review-header-tools{top:0;left:auto;width:320px;max-height:none;border-radius:0}
+
+/* ── File list and approval ───────────────────────────────────────────── */
+.bl-touch .bl-guest-bar{display:none}
+.bl-touch .bl-review-pagebar{flex-wrap:wrap;align-items:center;gap:6px;min-height:0;padding:0}
+.bl-touch .bl-review-manage-pages{display:none}
+.bl-touch .bl-review-page-tabs{display:none}
+.bl-touch.is-files-open .bl-review-pagebar{z-index:90}
+.bl-touch.is-files-open .bl-review-page-tabs{position:fixed;z-index:90;right:0;bottom:0;left:0;display:flex;max-height:70dvh;flex-direction:column;overflow:auto;padding:8px 8px calc(12px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;background:var(--bl-surface)}
+.bl-touch.is-files-open .bl-review-page-tabs>[role="tab"]{width:100%;min-height:48px;flex:none;justify-content:flex-start}
+.bl-touch.is-files-open .bl-review-page-tabs>select{min-height:44px}
+.bl-touch.is-side.is-files-open .bl-review-page-tabs{top:0;right:auto;width:320px;max-height:none;border-radius:0}
+.bl-touch .bl-asset-version{min-height:44px;margin-left:8px}
+.bl-touch .bl-asset-approved,.bl-touch .bl-asset-approve,.bl-touch .bl-asset-approve-confirm{min-height:44px;margin:2px 8px}
+.bl-touch .bl-asset-approve-confirm{flex:1;flex-wrap:wrap}
+.bl-touch .bl-asset-approve-confirm button,.bl-touch .bl-asset-approve-undo{min-height:44px;min-width:44px}
+
+/* ── Work area ────────────────────────────────────────────────────────── */
+.bl-touch .bl-review-main{--bl-canvas-gutter:12px;--bl-rail-w:0px;--bl-drawer-w:0px}
+.bl-touch .bl-review-stage{padding:12px;touch-action:pan-x pan-y;overscroll-behavior:contain}
+.bl-touch.is-sheet.is-panel-open .bl-review-stage,.bl-touch.is-sheet.is-composing .bl-review-stage{padding-bottom:52dvh}
+.bl-touch.is-side.is-panel-open .bl-review-stage,.bl-touch.is-side.is-composing .bl-review-stage{padding-right:332px}
+.bl-touch-phoneLand.is-panel-open .bl-review-stage,.bl-touch-phoneLand.is-composing .bl-review-stage{padding-right:312px}
+.bl-touch.bl-asset-workspace .bl-asset-sheet{touch-action:pan-x pan-y}
+.bl-touch.bl-asset-workspace.is-draw .bl-asset-sheet.commenting{touch-action:none}
+.bl-touch.bl-asset-workspace .bl-asset-pin::before{content:"";position:absolute;inset:-11px}
+.bl-touch.bl-asset-workspace .bl-asset-pin:hover{transform:translateY(-100%)}
+.bl-touch .bl-asset-pin-resize-handle{display:none}
+.bl-touch-banner{position:absolute;z-index:25;top:8px;left:50%;display:flex;align-items:center;gap:10px;padding:4px 4px 4px 14px;transform:translateX(-50%);border-radius:7px;background:#0B0B0B;color:#fff;font-size:12.5px;white-space:nowrap}
+.bl-touch-banner button{min-height:40px;padding:0 14px;border:0;border-radius:5px;background:#fff;color:#0B0B0B}
+
+/* Zoom and PDF pages float over the work; the rest of the status bar has no place here. */
+.bl-touch .bl-review-statusbar{position:fixed;z-index:19;top:auto;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));min-height:0;gap:0;overflow:visible;padding:0;border:0;background:none}
+.bl-touch .bl-review-status-controls{flex-direction:column;align-items:flex-end;gap:6px}
+.bl-touch .bl-review-status-controls>*{border:1px solid var(--line);border-radius:7px;background:var(--bl-surface)}
+.bl-touch .bl-review-status-controls button,.bl-touch .bl-asset-pager select{min-width:44px;min-height:44px}
+.bl-touch .bl-review-status-controls>[aria-label="Rotate"],.bl-touch .bl-asset-center-pin,.bl-touch .bl-review-source-status,.bl-touch .bl-review-status-actions{display:none}
+.bl-touch.is-panel-open .bl-review-statusbar,.bl-touch.is-composing .bl-review-statusbar{display:none}
+
+/* ── Docked bottom bar ────────────────────────────────────────────────── */
+.bl-touch-bar{z-index:26;display:flex;flex:none;gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bl-surface)}
+.bl-touch-bar button{position:relative;display:flex;min-height:50px;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:7px;background:none;color:var(--ink-3);font-size:11px;font-weight:500}
+.bl-touch-bar button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.bl-touch-bar button:disabled{opacity:.4}
+.bl-touch-bar em{position:absolute;top:4px;left:calc(50% + 6px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#69DEB2;color:#0B0B0B;font-size:11px;font-style:normal;font-weight:700;line-height:19px}
+
+/* A phone held sideways has little height: shallower bars. */
+.bl-touch-phoneLand .bl-review-header{min-height:48px;padding-top:2px;padding-bottom:2px}
+.bl-touch-phoneLand .bl-touch-bar{padding-top:2px}
+.bl-touch-phoneLand .bl-touch-bar button{min-height:44px;flex-direction:row;gap:6px;font-size:12px}
+.bl-touch-phoneLand .bl-touch-bar em{position:static}
+.bl-touch-phoneLand .bl-review-statusbar{bottom:calc(52px + env(safe-area-inset-bottom))}
+
+/* ── Panels: slide up (upright) or at the side (sideways) ─────────────── */
+.bl-touch .bl-review-panel-rail{display:none}
+.bl-touch.is-composing .bl-review-sidepanel{visibility:hidden}
+.bl-touch.is-sheet .bl-review-sidepanel{position:fixed;inset:auto 0 var(--bl-kb,0px) 0;z-index:40;width:100%;height:auto;max-height:none}
+.bl-touch.is-sheet .bl-review-drawer{width:100%;height:52dvh;max-height:calc(100dvh - var(--bl-kb,0px) - 8px);border-top:1px solid var(--line);border-left:0;border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(11,11,11,.16)}
+.bl-touch.is-sheet.is-sheet-full .bl-review-drawer{height:calc(100dvh - var(--bl-kb,0px) - 8px)}
+.bl-touch.is-side .bl-review-sidepanel{inset:0 0 0 auto;flex-direction:row;width:auto;height:100%;max-height:none}
+.bl-touch.is-side .bl-review-drawer{width:340px;height:100%;border-top:0;border-left:1px solid var(--line)}
+.bl-touch-phoneLand .bl-review-drawer{width:320px}
+.bl-touch.is-side.bl-touch-phoneLand .bl-review-drawer{width:300px}
+.bl-touch-handle{display:grid;width:100%;height:24px;flex:none;place-items:center;border:0;background:none;touch-action:none}
+.bl-touch-handle i{width:38px;height:4px;border-radius:2px;background:var(--line)}
+.bl-touch .bl-review-drawer-close{width:44px;height:44px}
+
+.bl-touch .bl-touch-filter{display:inline-flex;align-self:flex-start;margin:10px 10px 0;padding:2px;border-radius:5px;background:var(--paper)}
+.bl-touch-filter button{min-height:40px;padding:0 12px;border:0;border-radius:3px;background:none;color:var(--ink-3);font-size:12.5px;font-weight:500}
+.bl-touch-filter button[aria-pressed="true"]{background:var(--bl-surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.bl-touch-kept{display:flex;width:calc(100% - 20px);min-height:44px;flex-direction:column;margin:10px 10px 0;padding:8px 10px;border:1px dashed var(--mint-deep);border-radius:3px;background:var(--mint-tint);color:var(--ink);text-align:left;font-size:12.5px}
+.bl-touch-kept span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* Threads and forms: finger-sized, and 16px text so iOS does not zoom on focus. */
+.bl-touch .bl-asset-back,.bl-touch .bl-asset-own-actions button,.bl-touch .bl-asset-reply-foot button,.bl-touch .bl-asset-composer-files button{min-height:44px}
+.bl-touch .bl-asset-reply textarea.bl-input,.bl-touch .bl-asset-own-edit textarea.bl-input,.bl-touch .bl-asset-composer textarea.bl-input{font-size:16px}
+.bl-touch .bl-asset-reply textarea.bl-input{min-height:52px}
+.bl-touch .bl-cp-hint{display:none}
+
+.bl-touch .bl-asset-composer.is-hidden{display:none}
+.bl-touch .bl-asset-composer{display:flex;flex-direction:column;visibility:visible!important}
+.bl-touch .bl-asset-composer>*{flex:none}
+.bl-touch.is-sheet .bl-asset-composer{top:auto!important;right:0;bottom:var(--bl-kb,0px);left:0!important;width:100%;height:auto;max-height:min(70dvh,calc(100dvh - var(--bl-kb,0px) - 60px));border-width:1px 0 0;border-radius:14px 14px 0 0}
+.bl-touch.is-sheet.is-sheet-full .bl-asset-composer{height:calc(100dvh - var(--bl-kb,0px) - 8px);max-height:none}
+.bl-touch.is-side .bl-asset-composer{top:0!important;right:0;bottom:var(--bl-kb,0px);left:auto!important;width:340px;max-height:none;border-width:0 0 0 1px;border-radius:0}
+.bl-touch.is-side.bl-touch-phoneLand .bl-asset-composer{width:300px}
+/* A tablet keeps the top and bottom bars in reach beside the new-comment panel. */
+.bl-touch.is-side.bl-touch-tabLand .bl-asset-composer{top:54px!important;bottom:max(var(--bl-kb,0px),calc(59px + env(safe-area-inset-bottom)))}
+.bl-touch .bl-asset-composer-head{background:var(--bl-surface);color:var(--ink);border-bottom:1px solid var(--line-soft);border-radius:0}
+.bl-touch .bl-asset-composer-loc{background:var(--paper);color:var(--ink-3)}
+.bl-touch .bl-asset-composer-close{width:44px;height:44px;color:var(--ink)}
+.bl-touch .bl-asset-composer .cp-tag{height:44px;border-radius:3px;padding:0 14px;font-size:13px}
+.bl-touch .bl-asset-visibility button{min-height:44px}
+.bl-touch .bl-asset-composer .cp-foot{position:sticky;bottom:0;justify-content:flex-end;margin-top:auto;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--bl-surface)}
+.bl-touch .bl-asset-composer .cp-cancel{min-height:44px}
+.bl-touch .bl-asset-composer .cp-post{min-height:44px;padding:0 18px;background:#69DEB2;color:#0B0B0B}
+.bl-touch .bl-asset-composer-ctx{display:none}
