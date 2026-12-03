@@ -2,6 +2,42 @@
 
 Updated: 2026-10-25
 
+## 0.5.17 (2026-12-03): the extension no longer runs on every site (TDR-0259)
+
+The repeated rejections share a root cause: the extension's content script matched
+`<all_urls>`, so it loaded on every page the user visited, although it only ever acts on
+a site opened for review from Backline. 0.5.17 stops that:
+
+- The only static content script now runs on the **dashboard origin alone**
+  (`https://backline-qa.vercel.app/*`) - just the bridge "Open with extension" needs.
+- The review toolbar/annotation script is injected on demand with `chrome.scripting`
+  into the single tab the user opens for review (and re-injected when that tab navigates),
+  and into the active tab when the popup's "Add comment"/"Draw region" is clicked.
+- Permissions: **`storage`, `scripting`, host `<all_urls>`**. `scripting` is back and now
+  genuinely used (on-demand injection); `<all_urls>` covers injecting into any review
+  origin and `tabs.captureVisibleTab`. Remote code stays **No** (all scripts packaged).
+
+Verified in real Chromium: a site opened without a review gets no content script or
+toolbar; "Open with extension" still opens the toolbar; reload re-injects it; Comment mode
+works. (TDR-0259 has the full matrix.)
+
+**Before resubmitting, update the dashboard (Privacy practices tab):**
+
+| Field | Value |
+| --- | --- |
+| storage | Keeps the optional Backline workspace connection in extension-local storage and review state in extension-session storage. |
+| scripting | Places the review toolbar into the one tab the user opens for review from Backline (and re-places it when that tab navigates), and into the active tab when the user clicks Add comment or Draw region in the popup. The extension does not run on any other site. |
+| host permissions `<all_urls>` | Agencies review their clients' sites, which can be any HTTP/HTTPS origin; used to inject the review toolbar into the site being reviewed and for the user-requested screenshot of the visible tab (`tabs.captureVisibleTab`). |
+| Remote code | No. All scripts are in the package; API responses are data. |
+
+Keep the data-collection and certification answers from 0.5.15 below (unchanged).
+Reviewer instructions unchanged: give a working member account and a project with a
+reachable website, and say "Open the project -> Open with extension".
+
+Package: `apps/web/public/backline-extension-0.5.17.zip`, 70069 bytes, SHA-256
+`3b550e86b99a1369cce968c22e6bcbce24291ec510655aedd94417a16abd2f41`. (The 0.5.15 and
+0.5.16 ZIPs are removed; 0.5.17 supersedes them.)
+
 ## Current status
 
 Backline extension **0.4.13** is submitted under publisher account
