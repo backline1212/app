@@ -17,7 +17,7 @@ import { useToast } from "../../components/Toast";
 // request with a 422 and leave the list empty; it is now just ignored.
 const ALLOWED: Record<string, readonly string[]> = {
   view: ["all", "mine", "reply", "client", "overdue", "new"],
-  sort: ["newest", "oldest", "due", "priority", "status", "project", "assignee", "tag"],
+  sort: ["newest", "oldest", "due", "priority", "urgent", "status", "project", "assignee", "tag"],
   status: WORKFLOW_STATUSES,
   priority: ["high", "medium", "low"],
   tag: TAGS,

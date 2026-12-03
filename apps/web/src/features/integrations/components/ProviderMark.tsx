@@ -2,16 +2,14 @@ import { useState } from "react";
 
 import type { Provider } from "../providers";
 
-// The icon each provider publishes for its own site. Requested without a referrer, so the
-// icon service is not told which workspace or page asked (TDR-0242).
-function siteIconUrl(domain: string) {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
-}
-
 /** A provider's logo on a white tile (so dark logos stay visible in the dark theme), or
  * its initial on the brand colour when there is no image to show. */
 export function ProviderMark({ provider, size = 28 }: { provider: Provider; size?: number }) {
-  const src = provider.logo ?? (provider.domain ? siteIconUrl(provider.domain) : undefined);
+  // Bundled logos only: fetching a provider's icon from a public icon service at
+  // runtime would send every dashboard viewer's IP to that service (and break when
+  // it's blocked). Providers without a bundled logo get their initial on the brand
+  // colour - the same tile the load-failure path already shows.
+  const src = provider.logo;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   if (src && failedSrc !== src) {

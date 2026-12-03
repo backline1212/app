@@ -53,7 +53,7 @@ your answer with one fenced block in exactly this form and say they can approve 
 The block holds a JSON array of up to 5 objects:
 - reply_to_ticket: ticket, message, visibility ("team" or "client")
 - update_ticket: ticket, and status (todo, in_progress, in_review, blocked, resolved, \
-wont_fix) and/or priority (low, medium, high, urgent)
+wont_fix) and/or priority (low, medium, high)
 - submit_fix: ticket, summary, and optionally preview_url and change_url
 
 Propose only what the member asked for. Use visibility "team" unless they say the reply \

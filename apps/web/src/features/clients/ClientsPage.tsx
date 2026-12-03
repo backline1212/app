@@ -27,15 +27,28 @@ export function ClientsPage() {
   useDocumentTitle([workspace.name, 'Clients']);
   const { toast } = useToast();
   // Global search links here with the client it found, so that row can be pointed out.
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const targetId = params.get("client");
+  // URL-driven, like the projects grid: a moved project can auto-archive its client in
+  // the source workspace (TDR-0248), so archived clients must stay reachable.
+  const showArchived = params.get("archived") === "true";
   const [edit, setEdit] = useState<api.Client | "new" | null>(null);
   const [newProjectFor, setNewProjectFor] = useState<api.Client | null>(null);
   const [attachFor, setAttachFor] = useState<api.Client | null>(null);
   const [share, setShare] = useState<ProjectOut | null>(null);
   const clients = useQuery({
-    queryKey: qk.clientsList(workspace.id, false),
-    queryFn: () => api.listClients(workspace.id, false),
+    queryKey: qk.clientsList(workspace.id, showArchived),
+    queryFn: () => api.listClients(workspace.id, showArchived),
+  });
+  const queryClient = useQueryClient();
+  const setArchived = useMutation({
+    mutationFn: ({ client, archive }: { client: api.Client; archive: boolean }) =>
+      archive ? api.archiveClient(workspace.id, client.id) : api.restoreClient(workspace.id, client.id).then(() => undefined),
+    onSuccess: async (_, { client, archive }) => {
+      await queryClient.invalidateQueries({ queryKey: ["workspace", workspace.id, "clients"] });
+      toast(archive ? `${client.name} archived.` : `${client.name} restored.`);
+    },
+    onError: (error) => toast(error instanceof Error ? error.message : "Could not update the client.", "error"),
   });
   const projects = useQuery({ queryKey: qk.projects(workspace.id), queryFn: () => listProjects(workspace.id, true) });
   const exportClients = useMutation({
@@ -53,7 +66,7 @@ export function ClientsPage() {
     },
     onError: () => toast("Could not export clients.", "error"),
   });
-  const visible = (clients.data ?? []).filter((c) => !c.archived_at);
+  const visible = (clients.data ?? []).filter((c) => Boolean(c.archived_at) === showArchived);
   const found = visible.some((c) => c.id === targetId);
   useEffect(() => {
     if (found) document.getElementById(`client-${targetId}`)?.scrollIntoView({ block: "center" });
@@ -66,6 +79,7 @@ export function ClientsPage() {
         <p>Your client relationships and the projects you're reviewing together.</p>
       </div>
       <div className="bl-head-actions">
+        <button type="button" className="bl-quiet" aria-pressed={showArchived} onClick={() => { const next = new URLSearchParams(params); if (showArchived) next.delete("archived"); else next.set("archived", "true"); setParams(next); }}>{showArchived ? "Back to clients" : "Archived"}</button>
         <button type="button" className="bl-quiet" disabled={exportClients.isPending || !clients.data?.length} onClick={() => exportClients.mutate()}>{exportClients.isPending ? "Exporting…" : "Export CSV"}</button>
         <button type="button" className="bl-button mint" onClick={() => setEdit("new")}><PlusIcon width="14" height="14" /> Add client</button>
       </div>
@@ -112,7 +126,7 @@ export function ClientsPage() {
                   <span className="bl-cl-time" title={lastActivity ? new Date(lastActivity).toLocaleString() : "No activity yet"}>{lastActivity ? shortAgo(lastActivity) : "—"}</span>
                   <span className="bl-cl-actions">
                     <button type="button" className="bl-ghost-btn" disabled={clientProjects.length === 0} title={clientProjects.length ? `Share ${clientProjects[0].name}` : "Add a project to share it"} aria-label={`Share a project with ${client.name}`} onClick={() => setShare(clientProjects[0])}>Share</button>
-                    <ClientMenu name={client.name} onEdit={() => setEdit(client)} onNewProject={() => setNewProjectFor(client)} onAttach={() => setAttachFor(client)} />
+                    <ClientMenu name={client.name} archived={showArchived} onEdit={() => setEdit(client)} onNewProject={() => setNewProjectFor(client)} onAttach={() => setAttachFor(client)} onArchive={() => setArchived.mutate({ client, archive: !showArchived })} />
                   </span>
                 </li>
               );
@@ -120,11 +134,19 @@ export function ClientsPage() {
           </ul>
         </>
       ) : (
+        showArchived ? (
+          <div className="bl-allclear">
+            <ClientsArt />
+            <h2>No archived clients</h2>
+            <p>Archived clients keep their history and can be restored here.</p>
+          </div>
+        ) : (
         <div className="bl-allclear">
           <ClientsArt />
           <h2>Your next client starts here</h2>
           <p>Add a client, then connect their review projects.</p>
         </div>
+        )
       )
     )}
 
@@ -141,7 +163,7 @@ export function ClientsPage() {
 // The design's square colour per project type.
 const PROJECT_TYPE_COLORS: Record<string, string> = { website: "#5B7FA6", image: "#E8B833", pdf: "#C2542E" };
 
-function ClientMenu({ name, onEdit, onNewProject, onAttach }: { name: string; onEdit: () => void; onNewProject: () => void; onAttach: () => void }) {
+function ClientMenu({ name, archived, onEdit, onNewProject, onAttach, onArchive }: { name: string; archived: boolean; onEdit: () => void; onNewProject: () => void; onAttach: () => void; onArchive: () => void }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -177,6 +199,7 @@ function ClientMenu({ name, onEdit, onNewProject, onAttach }: { name: string; on
         <button type="button" role="menuitem" onClick={choose(onEdit)}>Rename / edit</button>
         <button type="button" role="menuitem" onClick={choose(onNewProject)}>New project</button>
         <button type="button" role="menuitem" onClick={choose(onAttach)}>Add existing projects</button>
+        <button type="button" role="menuitem" onClick={choose(onArchive)}>{archived ? "Restore" : "Archive"}</button>
       </div>,
       document.body,
     )}

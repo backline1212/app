@@ -5543,3 +5543,19 @@ database migration, or production deployment is claimed.
 - Backend ruff and mypy; API types regenerated (additions only). The workspace-scope check
   reports only `extension_tokens/repository.py:99`, which this branch does not touch.
 - Not verified: a deployed environment, a project move at the same time.
+
+# 2026-12-03: Consolidated redesign branch verified and merged (PRs #174-#176)
+
+- Verified on a fresh local stack (Mongo RS in Docker, Redis, moto S3): sign-up with
+  preview panel → workspace → setup-list project → client comment via proxy widget →
+  Ticket #1 with pin/screenshot → reply → resolve. Integrations page, Backline AI
+  settings, move-project dialog, archived clients and phone review all checked in the
+  browser.
+- ruff, mypy (254 files), web lint/typecheck/build, widget build; types regen clean.
+- pytest: every failure also fails on main (environment-sensitive, pre-existing); the
+  branch fixes 5 previously failing tests (stale tracker round-trips, device details).
+- Review fixes on top: assistant prompt no longer offers the "urgent" priority the
+  schema rejects; provider logos no longer fall back to Google's favicon service
+  (bundled logo or initial tile only); tickets accept the "urgent" sort in URLs;
+  Clients page regained an Archived view with restore/archive (a moved project can
+  auto-archive its client in the source workspace, TDR-0248).

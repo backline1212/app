@@ -14,3 +14,9 @@ export function updateClient(workspaceId: string, id: string, body: Schemas["Cli
 export function exportClients(workspaceId: string) {
   return apiFetchBlob(`/api/v1/workspaces/${workspaceId}/clients/export`);
 }
+export function archiveClient(workspaceId: string, id: string) {
+  return apiFetch<void>(`/api/v1/workspaces/${workspaceId}/clients/${id}`, { method: "DELETE" });
+}
+export function restoreClient(workspaceId: string, id: string) {
+  return apiFetch<Client>(`/api/v1/workspaces/${workspaceId}/clients/${id}/restore`, { method: "POST" });
+}
