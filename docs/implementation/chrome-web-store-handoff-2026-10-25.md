@@ -31,8 +31,26 @@ works. (TDR-0259 has the full matrix.)
 | Remote code | No. All scripts are in the package; API responses are data. |
 
 Keep the data-collection and certification answers from 0.5.15 below (unchanged).
-Reviewer instructions unchanged: give a working member account and a project with a
-reachable website, and say "Open the project -> Open with extension".
+
+**Reviewer instructions (lead with the one-minute path).** The Nov 7 rejection was
+"minimum functionality / not providing promised functionality" plus `storage` "unused" -
+the signature of a reviewer who installs the extension but never runs the external flow,
+so nothing executes. Give the reviewer a path that works entirely inside the extension,
+in this order:
+
+1. A working member account on https://backline-qa.vercel.app (email + password), and a
+   **extension key**: in Backline open the **Browser extension** page (left sidebar ->
+   Browser extension), create a key there, and paste the key itself into the test
+   instructions.
+2. "Click the Backline icon. Expand *Use the extension without opening a project first*,
+   paste this key and click Connect. Then click **Add comment**, click anywhere on the
+   page, type a note and Post. A pin and a saved comment (with a screenshot of the page)
+   appear - that is the whole extension."
+3. As a second path: "Or, in Backline, open the sample project and click *Open with
+   extension*; a toolbar appears on the site."
+
+The first path needs no project navigation and exercises storage, scripting and the
+screenshot capture, so an automated or hurried reviewer still sees it function.
 
 Package: `apps/web/public/backline-extension-0.5.17.zip`, 70069 bytes, SHA-256
 `3b550e86b99a1369cce968c22e6bcbce24291ec510655aedd94417a16abd2f41`. (The 0.5.15 and
