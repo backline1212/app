@@ -10,6 +10,8 @@ from app.modules.pages import service as page_service
 from app.modules.pages.schemas import (
     PageApprovalOut,
     PageApprovalUpdate,
+    PageBulkCreate,
+    PageBulkOut,
     PageCreate,
     PageOut,
     PageRegister,
@@ -66,6 +68,24 @@ async def create_page(
         actor_user_id=session.user_id,
         url=body.url,
         title=body.title,
+    )
+
+
+@router.post("/projects/{project_id}/pages/bulk", response_model=PageBulkOut, status_code=201)
+async def create_pages(
+    project_id: str,
+    body: PageBulkCreate,
+    session: Session = Depends(require_project_permission("page:manage")),
+) -> PageBulkOut:
+    await check_rate_limit(
+        get_redis(), key=f"rate-limit:page-bulk:{session.user_id}", limit=10, window_seconds=60
+    )
+    return await page_service.create_pages(
+        get_db(),
+        workspace_id=require_workspace_context(session),
+        project_id=project_id,
+        actor_user_id=session.user_id,
+        urls=body.urls,
     )
 
 

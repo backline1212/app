@@ -2140,6 +2140,64 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/discover-pages": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Discover Project Pages",
+        "description": "Lists a website's pages so some can be added to a project (TDR-0258).",
+        "operationId": "discover_project_pages_api_v1_workspaces__workspace_id__projects_discover_pages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageDiscoveryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageDiscoveryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/projects/resolve": {
       "post": {
         "tags": [
@@ -2916,6 +2974,123 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/transfer-preview": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Preview Project Transfer",
+        "description": "What moving this project to that workspace would carry (TDR-0245).",
+        "operationId": "preview_project_transfer_api_v1_projects__project_id__transfer_preview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "target_workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Target Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectTransferPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/transfer": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Transfer Project",
+        "description": "Moves a project, archived or not, to another workspace (TDR-0243).",
+        "operationId": "transfer_project_api_v1_projects__project_id__transfer_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectTransfer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectTransferOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{project_id}/export": {
       "get": {
         "tags": [
@@ -3562,6 +3737,7 @@
                 "oldest",
                 "due",
                 "priority",
+                "urgent",
                 "status",
                 "project",
                 "assignee",
@@ -5257,6 +5433,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/pages/bulk": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "Create Pages",
+        "operationId": "create_pages_api_v1_projects__project_id__pages_bulk_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageBulkCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBulkOut"
                 }
               }
             }
@@ -7924,6 +8157,560 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/assistant": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Get Assistant",
+        "operationId": "get_assistant_api_v1_workspaces__workspace_id__assistant_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/assistant/messages": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Send Message",
+        "operationId": "send_message_api_v1_workspaces__workspace_id__assistant_messages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Clear Chat",
+        "operationId": "clear_chat_api_v1_workspaces__workspace_id__assistant_messages_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/assistant/cancel": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Cancel Answer",
+        "operationId": "cancel_answer_api_v1_workspaces__workspace_id__assistant_cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/assistant/messages/{message_id}/actions/{action_id}": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Decide Action",
+        "operationId": "decide_action_api_v1_workspaces__workspace_id__assistant_messages__message_id__actions__action_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Action Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantActionDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/assistant/api-key": {
+      "put": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Save Api Key",
+        "operationId": "save_api_key_api_v1_workspaces__workspace_id__assistant_api_key_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantApiKeyUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Remove Api Key",
+        "operationId": "remove_api_key_api_v1_workspaces__workspace_id__assistant_api_key_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/assistant/model": {
+      "put": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Set Model",
+        "operationId": "set_model_api_v1_workspaces__workspace_id__assistant_model_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantModelUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/assistant/connector-script": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Connector Script",
+        "operationId": "connector_script_api_v1_workspaces__workspace_id__assistant_connector_script_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorScriptOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/connector/claim": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Connector Claim",
+        "operationId": "connector_claim_api_v1_assistant_connector_claim_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorClaimOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assistant/connector/jobs/{job_id}/progress": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Connector Progress",
+        "operationId": "connector_progress_api_v1_assistant_connector_jobs__job_id__progress_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectorProgress"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/connector/jobs/{job_id}": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Connector Result",
+        "operationId": "connector_result_api_v1_assistant_connector_jobs__job_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectorResult"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/extension-tokens/whoami": {
       "get": {
         "tags": [
@@ -9739,6 +10526,11 @@
             ],
             "title": "Actor Name"
           },
+          "project_moved": {
+            "type": "boolean",
+            "title": "Project Moved",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -10426,6 +11218,344 @@
         },
         "type": "object",
         "title": "AssetUpdate"
+      },
+      "AssistantActionDecision": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "dismiss"
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "AssistantActionDecision"
+      },
+      "AssistantActionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "reply_to_ticket",
+              "update_ticket",
+              "submit_fix"
+            ],
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "running",
+              "done",
+              "failed",
+              "dismissed"
+            ],
+            "title": "Status"
+          },
+          "ticket_label": {
+            "type": "string",
+            "title": "Ticket Label"
+          },
+          "ticket_title": {
+            "type": "string",
+            "title": "Ticket Title"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "team",
+                  "client"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visibility"
+          },
+          "new_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "todo",
+                  "in_progress",
+                  "in_review",
+                  "blocked",
+                  "resolved",
+                  "wont_fix"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Status"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
+          },
+          "change_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Url"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "status",
+          "ticket_label",
+          "ticket_title"
+        ],
+        "title": "AssistantActionOut",
+        "description": "A change the assistant proposed. Nothing happens until the member approves it."
+      },
+      "AssistantApiKeyUpdate": {
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 20,
+            "title": "Api Key"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "default": "claude-opus-5-5"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_key"
+        ],
+        "title": "AssistantApiKeyUpdate"
+      },
+      "AssistantMessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "api"
+            ],
+            "title": "Engine"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantActionOut"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "text",
+          "status",
+          "engine",
+          "created_at"
+        ],
+        "title": "AssistantMessageOut"
+      },
+      "AssistantModelUpdate": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "AssistantModelUpdate"
+      },
+      "AssistantSend": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "connector",
+              "api"
+            ],
+            "title": "Engine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "engine"
+        ],
+        "title": "AssistantSend"
+      },
+      "AssistantStateOut": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessageOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "connector_online": {
+            "type": "boolean",
+            "title": "Connector Online"
+          },
+          "api_key_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key Hint"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages",
+          "connector_online",
+          "api_key_hint",
+          "model"
+        ],
+        "title": "AssistantStateOut"
       },
       "AttachmentIn": {
         "properties": {
@@ -11917,6 +13047,109 @@
           "enterprise"
         ],
         "title": "ComparisonRowOut"
+      },
+      "ConnectorClaimOut": {
+        "properties": {
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectorJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "ConnectorClaimOut"
+      },
+      "ConnectorJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "system": {
+            "type": "string",
+            "title": "System"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "system",
+          "prompt"
+        ],
+        "title": "ConnectorJob"
+      },
+      "ConnectorProgress": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 40000,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ConnectorProgress"
+      },
+      "ConnectorResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 40000,
+            "title": "Text",
+            "default": ""
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Error",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ConnectorResult"
+      },
+      "ConnectorScriptOut": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content"
+        ],
+        "title": "ConnectorScriptOut"
       },
       "ConsoleEntryIn": {
         "properties": {
@@ -15044,6 +16277,47 @@
         ],
         "title": "PageApprovalUpdate"
       },
+      "PageBulkCreate": {
+        "properties": {
+          "urls": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Urls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "title": "PageBulkCreate"
+      },
+      "PageBulkOut": {
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/PageOut"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "skipped"
+        ],
+        "title": "PageBulkOut"
+      },
       "PageCreate": {
         "properties": {
           "url": {
@@ -15070,6 +16344,53 @@
           "url"
         ],
         "title": "PageCreate"
+      },
+      "PageDiscoveryIn": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PageDiscoveryIn"
+      },
+      "PageDiscoveryOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "pages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "pages",
+          "total",
+          "partial"
+        ],
+        "title": "PageDiscoveryOut",
+        "description": "The pages found on a website (TDR-0258). `pages` holds at most 200 of the `total`\nfound; `partial` means the search stopped at a limit and the site may have more."
       },
       "PageOut": {
         "properties": {
@@ -16658,6 +17979,320 @@
           "last_activity_at"
         ],
         "title": "ProjectStatsOut"
+      },
+      "ProjectTransfer": {
+        "properties": {
+          "target_workspace_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Target Workspace Id"
+          },
+          "project_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Project Name"
+          },
+          "client": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "name",
+              "none"
+            ],
+            "title": "Client",
+            "default": "none"
+          },
+          "client_match": {
+            "type": "string",
+            "enum": [
+              "existing",
+              "new"
+            ],
+            "title": "Client Match",
+            "default": "existing"
+          },
+          "add_member_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Add Member Ids"
+          },
+          "keep_issue_links": {
+            "type": "boolean",
+            "title": "Keep Issue Links",
+            "default": false
+          },
+          "copy_activity": {
+            "type": "boolean",
+            "title": "Copy Activity",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_workspace_id",
+          "project_name"
+        ],
+        "title": "ProjectTransfer"
+      },
+      "ProjectTransferClient": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "contact_name": {
+            "type": "string",
+            "title": "Contact Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "contact_name",
+          "email"
+        ],
+        "title": "ProjectTransferClient"
+      },
+      "ProjectTransferOut": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "workspace_id": {
+            "type": "string",
+            "title": "Workspace Id"
+          },
+          "workspace_slug": {
+            "type": "string",
+            "title": "Workspace Slug"
+          },
+          "workspace_name": {
+            "type": "string",
+            "title": "Workspace Name"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          },
+          "tickets_renumbered": {
+            "type": "integer",
+            "title": "Tickets Renumbered"
+          },
+          "files_moved": {
+            "type": "integer",
+            "title": "Files Moved"
+          },
+          "cleanup_pending": {
+            "type": "boolean",
+            "title": "Cleanup Pending"
+          },
+          "client_outcome": {
+            "type": "string",
+            "enum": [
+              "linked",
+              "created",
+              "none"
+            ],
+            "title": "Client Outcome"
+          },
+          "client_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Name"
+          },
+          "client_left_source": {
+            "type": "boolean",
+            "title": "Client Left Source"
+          },
+          "members_added": {
+            "type": "integer",
+            "title": "Members Added"
+          },
+          "invite_emails_failed": {
+            "type": "integer",
+            "title": "Invite Emails Failed"
+          },
+          "unassigned": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectTransferUnassigned"
+            },
+            "type": "array",
+            "title": "Unassigned"
+          },
+          "issue_links_kept": {
+            "type": "integer",
+            "title": "Issue Links Kept"
+          },
+          "activity_copied": {
+            "type": "integer",
+            "title": "Activity Copied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "workspace_id",
+          "workspace_slug",
+          "workspace_name",
+          "archived",
+          "tickets_renumbered",
+          "files_moved",
+          "cleanup_pending",
+          "client_outcome",
+          "client_name",
+          "client_left_source",
+          "members_added",
+          "invite_emails_failed",
+          "unassigned",
+          "issue_links_kept",
+          "activity_copied"
+        ],
+        "title": "ProjectTransferOut"
+      },
+      "ProjectTransferPerson": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "ticket_count": {
+            "type": "integer",
+            "title": "Ticket Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "ticket_count"
+        ],
+        "title": "ProjectTransferPerson"
+      },
+      "ProjectTransferPreview": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectTransferClient"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "existing_client": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectTransferClient"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "client_shared": {
+            "type": "boolean",
+            "title": "Client Shared"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectTransferPerson"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "member_count": {
+            "type": "integer",
+            "title": "Member Count"
+          },
+          "member_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Limit"
+          },
+          "issue_link_count": {
+            "type": "integer",
+            "title": "Issue Link Count"
+          },
+          "activity_count": {
+            "type": "integer",
+            "title": "Activity Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client",
+          "existing_client",
+          "client_shared",
+          "people",
+          "member_count",
+          "member_limit",
+          "issue_link_count",
+          "activity_count"
+        ],
+        "title": "ProjectTransferPreview",
+        "description": "What a move to one destination would carry, shown before it is confirmed."
+      },
+      "ProjectTransferUnassigned": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ticket_numbers": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ticket Numbers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ticket_numbers"
+        ],
+        "title": "ProjectTransferUnassigned"
       },
       "ProjectUpdate": {
         "properties": {

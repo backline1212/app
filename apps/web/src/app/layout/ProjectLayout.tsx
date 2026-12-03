@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet } from "react-router-dom";
 
 import { LoadingScreen } from "../../components/LoadingScreen";
+import { AssistantHost } from "../../features/assistant/AssistantHost";
 import { AccessSync } from "../AccessSync";
 import { NO_WORKSPACE_ACCESS, useWorkspaceContext } from "./useWorkspaceContext";
 
@@ -37,6 +38,7 @@ export function ProjectLayout() {
     <div className="bl-project-route">
       <AccessSync />
       <Outlet context={{ workspace: result.workspace }} />
+      <AssistantHost workspace={result.workspace} />
     </div>
   );
 }

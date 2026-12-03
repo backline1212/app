@@ -13,11 +13,12 @@ import { useAuth } from "../auth/AuthContext";
 import { listShareLinks } from "../share-links/api";
 import type { ProjectOut } from "./api";
 import * as api from "./api";
+import { MoveProjectDialog } from "./MoveProjectDialog";
 import { ManageFilesDialog } from "../assets/ManageFilesDialog";
 import { ApiError } from "../../lib/api-client";
 import { reviewLinkUrl, useReviewDomain } from "../workspaces/review-url";
 
-type MenuIconName = "archive" | "board" | "camera" | "download" | "duplicate" | "link" | "page" | "rename" | "restore" | "settings" | "share" | "trash";
+type MenuIconName = "archive" | "board" | "camera" | "download" | "duplicate" | "link" | "move" | "page" | "rename" | "restore" | "settings" | "share" | "trash";
 
 function MenuIcon({ name }: { name: MenuIconName }) {
   return <svg className="bl-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -30,6 +31,7 @@ function MenuIcon({ name }: { name: MenuIconName }) {
     {name === "duplicate" && <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>}
     {name === "camera" && <><path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5Z" /><circle cx="12" cy="13" r="3.5" /></>}
     {name === "download" && <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></>}
+    {name === "move" && <><path d="M13 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8M17 8l4 4-4 4M21 12H9" /></>}
     {name === "archive" && <><rect x="2" y="4" width="20" height="5" rx="1" /><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M10 13h4" /></>}
     {name === "restore" && <><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" /></>}
     {name === "trash" && <><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></>}
@@ -58,6 +60,7 @@ export function ProjectMenu({ project, workspaceSlug, onManagePages, onShare, on
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
   const [confirmExport, setConfirmExport] = useState(false);
   const [showHardDelete, setShowHardDelete] = useState(false);
+  const [showMove, setShowMove] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
   const [renameValue, setRenameValue] = useState(project.name);
@@ -144,7 +147,8 @@ export function ProjectMenu({ project, workspaceSlug, onManagePages, onShare, on
   }
 
   function item(label: string, icon: MenuIconName, onClick: () => void, options: { danger?: boolean; disabled?: boolean; note?: string } = {}) {
-    return <button type="button" role="menuitem" className={`bl-dropdown-item${options.danger ? " danger" : ""}`} disabled={options.disabled} onClick={onClick}><MenuIcon name={icon} /><span className="stack">{label}{options.note && <small>{options.note}</small>}</span></button>;
+    // The note is shown beside rows that are unavailable; elsewhere it is a tooltip.
+    return <button type="button" role="menuitem" className={`bl-dropdown-item${options.danger ? " danger" : ""}`} title={options.note} disabled={options.disabled} onClick={onClick}><MenuIcon name={icon} /><span className="stack">{label}{options.note && <small>{options.note}</small>}</span></button>;
   }
 
   return (
@@ -162,23 +166,27 @@ export function ProjectMenu({ project, workspaceSlug, onManagePages, onShare, on
 
       {open && <div role="menu" className="bl-dropdown-pop bl-project-menu" aria-label={`${project.name} project`}>
         <p className="bl-dropdown-label">{project.name}</p>
-        {onSettings && item("Project settings", "settings", () => { setOpen(false); onSettings(); }, { disabled: Boolean(project.archived_at) || !canManage, note: project.archived_at ? "Restore to edit" : !canManage ? managersNote : undefined })}
-        {onShare && item(canManage ? "Share & access" : "Who has access", "share", () => { setOpen(false); onShare(); }, { disabled: Boolean(project.archived_at) })}
-        {item(copyLink.isPending ? "Copying…" : "Copy review link", "link", () => { setOpen(false); copyLink.mutate(); }, { disabled: Boolean(project.archived_at) || copyLink.isPending || !canEdit, note: !canEdit ? editorsNote : undefined })}
-        {item("Manage share links", "link", () => { setOpen(false); navigate(`/w/${workspaceSlug}/p/${project.id}/share-links`); }, { disabled: Boolean(project.archived_at) || !canEdit, note: !canEdit ? editorsNote : undefined })}
-        {item("Rename project", "rename", () => { renameVersion.current = project.metadata_version ?? 0; renameRequest.current = null; setRenameLocked(false); rename.reset(); reloadRename.reset(); setRenameValue(project.name); setRenaming(true); setOpen(false); }, { disabled: !canManage, note: !canManage ? managersNote : undefined })}
-        {item("Ticket board", "board", () => { setOpen(false); navigate(`/w/${workspaceSlug}/p/${project.id}/board`); }, { disabled: Boolean(project.archived_at) })}
-        {onManagePages && item("Manage pages", "page", () => { setOpen(false); onManagePages(); }, { disabled: Boolean(project.archived_at) || !canEdit, note: project.archived_at ? "Restore to edit" : !canEdit ? editorsNote : undefined })}
-        {(project.project_type ?? "website") === "website" && item(project.preview_status === "queued" ? "Capturing preview…" : "Refresh preview", "camera", () => { setOpen(false); refreshPreview.mutate(); }, { disabled: Boolean(project.archived_at) || !canEdit || refreshPreview.isPending || project.preview_status === "queued", note: project.archived_at ? "Restore to edit" : !canEdit ? editorsNote : "Fetch the site's picture again" })}
-        {(project.project_type ?? "website") !== "website" && item("Manage files", "page", () => { setOpen(false); setShowFiles(true); }, { disabled: Boolean(project.archived_at), note: project.archived_at ? "Restore project first" : undefined })}
+        <div className="bl-pm-quick" role="group" aria-label="Quick actions">
+          {item(copyLink.isPending ? "Copying…" : "Copy review link", "link", () => { setOpen(false); copyLink.mutate(); }, { disabled: Boolean(project.archived_at) || copyLink.isPending || !canEdit, note: !canEdit ? editorsNote : undefined })}
+          {onShare && item(canManage ? "Share & access" : "Who has access", "share", () => { setOpen(false); onShare(); }, { disabled: Boolean(project.archived_at) })}
+          {onSettings && item("Project settings", "settings", () => { setOpen(false); onSettings(); }, { disabled: Boolean(project.archived_at) || !canManage, note: project.archived_at ? "Restore to edit" : !canManage ? managersNote : undefined })}
+        </div>
+        <div className="bl-pm-grid" role="group" aria-label="Work on this project">
+          {item("Ticket board", "board", () => { setOpen(false); navigate(`/w/${workspaceSlug}/p/${project.id}/board`); }, { disabled: Boolean(project.archived_at) })}
+          {onManagePages && item("Manage pages", "page", () => { setOpen(false); onManagePages(); }, { disabled: Boolean(project.archived_at) || !canEdit, note: project.archived_at ? "Restore to edit" : !canEdit ? editorsNote : undefined })}
+          {(project.project_type ?? "website") !== "website" && item("Manage files", "page", () => { setOpen(false); setShowFiles(true); }, { disabled: Boolean(project.archived_at), note: project.archived_at ? "Restore project first" : undefined })}
+          {item("Share links", "link", () => { setOpen(false); navigate(`/w/${workspaceSlug}/p/${project.id}/share-links`); }, { disabled: Boolean(project.archived_at) || !canEdit, note: !canEdit ? editorsNote : undefined })}
+          {item("Rename", "rename", () => { renameVersion.current = project.metadata_version ?? 0; renameRequest.current = null; setRenameLocked(false); rename.reset(); reloadRename.reset(); setRenameValue(project.name); setRenaming(true); setOpen(false); }, { disabled: !canManage, note: !canManage ? managersNote : undefined })}
+          {(project.project_type ?? "website") === "website" && item(project.preview_status === "queued" ? "Capturing…" : "Refresh preview", "camera", () => { setOpen(false); refreshPreview.mutate(); }, { disabled: Boolean(project.archived_at) || !canEdit || refreshPreview.isPending || project.preview_status === "queued", note: project.archived_at ? "Restore to edit" : !canEdit ? editorsNote : "Fetch the site's picture again" })}
+          {item("Duplicate", "duplicate", () => { setConfirmDuplicate(true); setOpen(false); }, { disabled: !canEdit, note: !canEdit ? editorsNote : undefined })}
+          {item("Review report", "page", () => { setOpen(false); navigate(`/w/${workspaceSlug}/p/${project.id}/report`); }, { note: "Print or save as PDF for the client" })}
+          {item("Export comments", "download", () => { setConfirmExport(true); setOpen(false); }, { disabled: !canEdit, note: !canEdit ? editorsNote : undefined })}
+        </div>
         <div className="bl-dropdown-sep" role="separator" />
-        {item("Duplicate project", "duplicate", () => { setConfirmDuplicate(true); setOpen(false); }, { disabled: !canEdit, note: !canEdit ? editorsNote : undefined })}
-        {item("Review report", "page", () => { setOpen(false); navigate(`/w/${workspaceSlug}/p/${project.id}/report`); }, { note: "Print or save as PDF for the client" })}
-        {item("Export comments", "download", () => { setConfirmExport(true); setOpen(false); }, { disabled: !canEdit, note: !canEdit ? editorsNote : undefined })}
+        {item("Move to another workspace", "move", () => { setShowMove(true); setOpen(false); }, { disabled: !canHardDelete, note: !canHardDelete ? "Owners and admins only" : undefined })}
         {project.archived_at
           ? item("Restore project", "restore", () => { setConfirmRestore(true); setOpen(false); }, { disabled: !canManage, note: !canManage ? managersNote : undefined })
           : item("Archive project", "archive", () => { setConfirmArchive(true); setOpen(false); }, { disabled: !canManage, note: !canManage ? managersNote : undefined })}
-        <div className="bl-dropdown-sep" role="separator" />
         {item("Delete project", "trash", () => { setShowHardDelete(true); setOpen(false); }, { danger: true, disabled: !canHardDelete || !project.archived_at, note: !canHardDelete ? "Owners and admins only" : !project.archived_at ? "Archive it first" : "Permanent" })}
       </div>}
 
@@ -190,6 +198,7 @@ export function ProjectMenu({ project, workspaceSlug, onManagePages, onShare, on
       {confirmArchive && <ConfirmAction title="Archive project?" icon="archive" tone="warning" message={<>Archive <strong>{project.name}</strong>?</>} detail="Review links stop working and the project leaves active views. Its comments, history, files, and settings stay intact so you can restore it later." error={archive.error} pending={archive.isPending} confirmLabel={archive.isPending ? "Archiving…" : "Archive project"} onCancel={() => setConfirmArchive(false)} onConfirm={() => archive.mutate()} />}
       {confirmRestore && <ConfirmAction title="Restore project?" icon="restore" message={<>Restore <strong>{project.name}</strong> to active projects?</>} detail="Its existing review links become available again with their original safeguards." error={restore.error} pending={restore.isPending} confirmLabel={restore.isPending ? "Restoring…" : "Restore project"} onCancel={() => setConfirmRestore(false)} onConfirm={() => restore.mutate()} />}
 
+      {showMove && <MoveProjectDialog project={project} onClose={() => setShowMove(false)} />}
       {showHardDelete && <HardDeleteDialog project={project} onClose={() => setShowHardDelete(false)} onDeleted={async () => { await refreshWorkspace(); setShowHardDelete(false); navigate(`/w/${workspaceSlug}`); }} />}
     </div>
   );

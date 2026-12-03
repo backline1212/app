@@ -33,7 +33,6 @@ from app.modules.auth.repository import UserRepository
 from app.modules.billing.limits import require_within_plan_limit, run_plan_change
 from app.modules.billing.plans import effective_plan_id
 from app.modules.workspaces import events as workspace_events
-from app.modules.workspaces.onboarding import seed_sample_project
 from app.modules.workspaces.repository import (
     JoinRequestRepository,
     MembershipRepository,
@@ -177,7 +176,6 @@ async def create_workspace(
         actor_id=user_id,
         payload={"name": name},
     )
-    await seed_sample_project(db, workspace_id=workspace_id, owner_user_id=user_id)
 
     return _workspace_out(workspace_doc, role="owner")
 
@@ -463,6 +461,29 @@ async def _send_invite_email(
         return False
 
 
+async def announce_new_members(
+    db: AsyncIOMotorDatabase[dict[str, Any]],
+    *,
+    workspace_id: str,
+    inviter_user_id: str,
+    emails: list[str],
+) -> int:
+    """For memberships already saved by another change (a project move, TDR-0245):
+    refreshes open dashboards and sends the invitations. Returns how many invitation
+    emails could not be sent. Never raises, since the change has already happened."""
+    try:
+        await _publish_members_changed(workspace_id)
+    except Exception:
+        logger.exception("Could not announce new members of workspace %s", workspace_id)
+    failed = 0
+    for email in emails:
+        if not await _send_invite_email(
+            db, workspace_id=workspace_id, inviter_user_id=inviter_user_id, email=email
+        ):
+            failed += 1
+    return failed
+
+
 async def resend_invite(
     db: AsyncIOMotorDatabase[dict[str, Any]],
     *,
@@ -537,6 +558,7 @@ async def _clean_up_departed_member(
     their project entries go (TDR-0056) so rejoining starts from the defaults, and
     their MCP/extension tokens and canvas sessions for this workspace end (TDR-0228) -
     otherwise a re-invite would revive a token left on an old laptop or CI config."""
+    from app.modules.assistant.repository import AssistantRepository
     from app.modules.extension_tokens.repository import ExtensionTokenRepository
     from app.modules.mcp.repository import McpTokenRepository
     from app.modules.projects.repository import ProjectRepository
@@ -551,6 +573,8 @@ async def _clean_up_departed_member(
         await ExtensionTokenRepository(db).revoke_for_workspace_member(
             workspace_id=workspace_id, user_id=user_oid
         )
+    # Their private assistant chat and saved API key go with them (TDR-0254).
+    await AssistantRepository(db).delete_for_member(workspace_id=workspace_id, user_id=user_id)
     await GuestSessionRepository(db).end_for_workspace_member(
         workspace_id=workspace_id, member_user_id=user_id
     )
@@ -1112,11 +1136,13 @@ async def close_workspace(
     from app.modules.share_links.repository import ShareLinkRepository
 
     purge_after = datetime.now(UTC) + CLOSED_WORKSPACE_GRACE
-    await ProjectRepository(db).archive_all_for_workspace(workspace_id)
-    await ShareLinkRepository(db).revoke_all_for_workspace(workspace_id)
+    # Closed first, so a project moving in either sees it closed or arrives in time to
+    # be archived with the rest.
     await WorkspaceRepository(db).mark_closed(
         workspace_id, closed_by=actor_user_id, purge_after=purge_after
     )
+    await ProjectRepository(db).archive_all_for_workspace(workspace_id)
+    await ShareLinkRepository(db).revoke_all_for_workspace(workspace_id)
     memberships = MembershipRepository(db)
     for membership in await memberships.list_for_workspace(workspace_id):
         await memberships.delete(workspace_id=workspace_id, membership_id=str(membership["_id"]))

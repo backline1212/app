@@ -488,6 +488,17 @@ async def ensure_indexes(db: AsyncIOMotorDatabase[dict[str, Any]]) -> None:
         [("workspace_id", 1), ("user_id", 1), ("created_at", -1)]
     )
 
+    await db.assistant_messages.create_index(
+        [("workspace_id", 1), ("user_id", 1), ("created_at", -1)]
+    )
+    await db.assistant_messages.create_index(
+        [("workspace_id", 1), ("user_id", 1)],
+        unique=True,
+        partialFilterExpression={"active": True},
+        name="assistant_one_active_answer",
+    )
+    await db.assistant_settings.create_index([("workspace_id", 1), ("user_id", 1)], unique=True)
+
     # notifications: shape/indexes documented in docs/tdr/0009 (11-Database.md never
     # gave this collection an explicit schema, unlike every other one).
     await db.notifications.create_index([("workspace_id", 1), ("user_id", 1), ("created_at", -1)])

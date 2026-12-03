@@ -1,5 +1,28 @@
 # Delivery and verification ledger
 
+## 2026-11-29: Consolidated branch — redesign + AI + mobile + preview
+
+`feat/final-consolidated` combines four independent work streams onto one branch
+off `main`: the chosen redesign (which already carried the two open design-review
+PRs and the integrations page), the Backline AI assistant (TDR-0250/0254), phone
+and tablet review (TDR-0253), and the preview/widget fixes (TDR-0255 through 0258).
+
+Merge conflicts resolved:
+- `CommentDetail.tsx` (AI vs mobile): kept mobile's layout refactor (the `tools`
+  variable and touch sheet) and re-applied the AI change that replaces the old
+  `draft`/`suggestReply` mechanism with the `openAssistant` panel. The old
+  reply-suggestion state and UI are gone, matching the AI branch's intent.
+- `backline.css`, `06-delivery.md` (additive): both sides kept.
+- `packages/types/openapi.json`/`.ts` auto-merged; both the `/assistant` and the
+  `discover-pages`/`pages/bulk` endpoints are present and the JSON is valid.
+  Regenerate against a running backend before release to confirm.
+
+Verified: monorepo lint + typecheck + build (12/12 tasks), backend Ruff, mypy
+(254 source files). Workspace-scoping audit reports only the pre-existing
+`extension_tokens/repository.py:99`, untouched by this work. Not verified: browser
+acceptance of the combined screens, end-to-end assistant/worker runs, generated
+types regeneration against a live backend. No test suite added or run (AGENTS.md).
+
 ## 2026-10-24: Combined component smoke gate (TDR-0145)
 
 The read-only post-deploy command now optionally checks the web alias's
@@ -5392,3 +5415,147 @@ database migration, or production deployment is claimed.
   "Open website review" opened the preview with thread #4 (and Maya's reply) open and
   `backline_comment` removed from the address.
 - ruff, mypy, types regenerated, widget build/lint/typecheck, web lint/typecheck.
+
+# 2026-11-28: Setup list, comment ticket rows, empty ticket screen (TDR-0246)
+
+- web lint, typecheck and production build; backend ruff (app, tests, scripts) and mypy (245 files).
+- Backend suite on throwaway databases: 238 passed, 35 failed. The commit this started from fails the
+  same 35 (239 passed; one onboarding test was merged into another), so none is new.
+- Browser (separate local API and web, Edge), 17 checks: a new workspace shows only the setup list;
+  fold survives a reload; New project opens with the typed address; Copy review link fills the
+  clipboard; invite from the row; Slack connect form opens in the row; completion and dismiss;
+  comment lanes, next status, row menu, detail previous/next, group by page; empty and filtered
+  ticket screens; dark theme and 390px width without sideways scroll; no page errors.
+- Not verified: a real Slack, Jira or GitHub connection, invitation email delivery, a client comment
+  through a review link, file-type projects from the setup list, viewer and commenter roles on the
+  comment rows, screen readers, browsers other than Edge, and the apps/e2e suite.
+
+# 2026-11-28: Remove sample projects; empty workspaces stay empty (TDR-0246)
+
+- `scripts.remove_sample_projects` on a local copy of the development database with `--keep-files`:
+  dry-run 52, none skipped; applied 52 (projects 118 to 66, comments 272 to 116, no sample-guest
+  comments left); a second dry-run finds none. Real projects unchanged.
+- web lint, typecheck and build; backend ruff and mypy.
+- Not verified: the script without `--keep-files` (stored file removal), and the empty workspace
+  view for a member who cannot create projects.
+
+# 2026-11-28: Launch project types, Clients picture (TDR-0247)
+
+- web lint, typecheck, build.
+- Browser (local test API and web, Edge): setup row and New project dialog offer Website, Images and
+  PDF; new Clients picture in light and dark; no page errors. 4 of 4.
+- Not verified: tabs for existing web app and mobile projects.
+
+# 2026-11-28: Design review changes and project move (TDR-0241, 0243, 0244, 0245)
+
+- Web typecheck, lint and build; backend ruff and mypy; API types regenerated.
+- Browser (Edge, throwaway local workspaces): 23 and 24 checks on the screen changes,
+  34 on the project move, 51 on the move choices and follow-ups, 27 forcing failed and
+  interrupted moves and private history.
+- Backend tests: the 38 failures on `main`; up to one more digest test fails by time of
+  day (before 09:00 UTC) or while a local worker is running.
+- Open: developer review of the move; very large projects, real R2, a real tracker
+  connection and invitation email delivery not verified (limits in TDR-0245).
+
+# 2026-11-28: A moved client leaves with its last project (TDR-0248)
+
+- One-off client move check on a temporary database: 6 of 6. Web typecheck, lint and build;
+  backend ruff and mypy; API types regenerated.
+- Not verified: the full move in a browser after this change.
+
+# 2026-11-28: Design review changes to the preview screens (TDR-0249)
+
+- Web typecheck, lint and build; backend ruff and mypy on the merged branch.
+- Edge screenshots of each changed screen with made-up API data; copy-link completes the
+  setup step.
+- Not verified: against a real API, other browsers, screen readers, apps/e2e.
+
+# 2026-11-28: Second round of the preview design review (TDR-0251)
+
+- Web typecheck, lint and build on the combined branch.
+- Edge with made-up API data: setup tick, integration cards, tabs and search.
+- Not verified: against a real API, other browsers, screen readers, apps/e2e.
+
+# 2026-11-28: Backline AI assistant (TDR-0254)
+
+- Real Claude Code through the connector, headless Edge, ruff, mypy, web lint/typecheck/build.
+- Open: a live Claude API answer; removing the built-in Groq buttons; Anthropic approval
+  before the connector is offered to customers.
+
+# 2026-11-28: Backline AI combined with the redesign (TDR-0252, TDR-0254)
+
+- The redesign menu is kept. The MCP server tab and the credit usage page are gone: MCP
+  connection steps are a section of AI, and old links redirect there. API keys stays a tab.
+- Web typecheck, lint and build; backend ruff, mypy and tests; API types regenerated.
+- Not verified: browser checks of the combined screens, end-to-end assistant runs.
+
+# 2026-11-28: Phone and tablet review for images and PDFs (TDR-0253)
+
+- Web typecheck, lint and build.
+- Edge with made-up API data as a guest on phone and tablet sizes, both orientations, and
+  desktop: layout, comment, kept draft, draw, pinch zoom, file switch.
+- Not verified: real iPhone, iPad or Android devices, the on-screen keyboard, PDF files, the
+  team's signed-in view, against a real API, screen readers, apps/e2e.
+
+# 2026-11-28: Team thread, PDF and version checks on phone and tablet (TDR-0253)
+
+- Web typecheck, lint and build.
+- Edge with made-up API data at four phone and tablet sizes, 469 checks: client and team image
+  review (status, assignee, visibility, reply, resolve, More, move pin, swipe, new team-only
+  comment, project tabs), a three-page PDF, an earlier file version, the app-build picker, and
+  desktop.
+- Desktop page structure of the team and client file screens matches the earlier commit, apart
+  from two unstyled class names.
+- Not verified: real iPhone, iPad or Android devices, the on-screen keyboard, voice notes,
+  against a real API, viewer and commenter roles beyond a viewer's read-only thread, screen
+  readers, apps/e2e. In the simulated browser a tap made within about half a second of swiping
+  the panel closed did not register.
+# 2026-11-28: Preview redirects and comment screenshots (TDR-0255, TDR-0256)
+
+- Local app with a temporary database, real sites in Edge: a project saved as
+  `minutecreative.com` (redirects to www) opened in the preview; a comment pin stayed within
+  1% of the clicked spot after reload and at phone width there and on python.org; both
+  stored screenshots showed the page. Posting straight after opening the composer took 1
+  second on python.org and about 7 on minutecreative.com (a picture wait of 5 seconds; 1.5
+  lost its logo on one run).
+- Controlled page: private blocks (including in a shadow root), a frame, typed text and a
+  password did not appear in the picture.
+- Widget typecheck, lint and build; extension typecheck; backend ruff and mypy (proxy).
+- Not verified: other browsers, phones, snippet and extension installs, very large pages,
+  a deployed environment.
+
+# 2026-11-29: Recording from the preview (TDR-0257)
+
+- Local app in Edge with a fake screen and microphone, signed in as a member: a screen
+  recording and a voice note started from the preview's comment box were made by the
+  dashboard bar, saved on the comments and downloadable; Cancel left nothing behind.
+- One early run ended with "Nothing was recorded" and did not recur; the bar now closes a
+  request only when a different page loads.
+- Web and widget typecheck, lint and build; extension typecheck.
+- Not verified: real devices, other browsers, phones, the deployed site.
+
+# 2026-11-29: Page finder and bulk page add (TDR-0258)
+
+- Local API with a temporary database, real sites: 182 pages (minutecreative.com), 63
+  (python.org) and the 5,000 limit (vercel.com) in 2 to 5 seconds; private and unknown
+  addresses refused; sign-in and workspace checks held; five new pages added, and none on a
+  repeat; another site refused; the rate limit answered 429.
+- Backend ruff and mypy; API types regenerated (additions only). The workspace-scope check
+  reports only `extension_tokens/repository.py:99`, which this branch does not touch.
+- Not verified: a deployed environment, a project move at the same time.
+
+# 2026-12-03: Consolidated redesign branch verified and merged (PRs #174-#176)
+
+- Verified on a fresh local stack (Mongo RS in Docker, Redis, moto S3): sign-up with
+  preview panel → workspace → setup-list project → client comment via proxy widget →
+  Ticket #1 with pin/screenshot → reply → resolve. Integrations page, Backline AI
+  settings, move-project dialog, archived clients and phone review all checked in the
+  browser.
+- ruff, mypy (254 files), web lint/typecheck/build, widget build; types regen clean.
+- pytest: every failure also fails on main (environment-sensitive, pre-existing); the
+  branch fixes 5 previously failing tests (stale tracker round-trips, device details).
+- Review fixes on top: assistant prompt no longer offers the "urgent" priority the
+  schema rejects; provider logos no longer fall back to Google's favicon service
+  (bundled logo or initial tile only); tickets accept the "urgent" sort in URLs;
+  Clients page regained an Archived view with restore/archive (a moved project can
+  auto-archive its client in the source workspace, TDR-0248).

@@ -92,7 +92,63 @@ function pageBackground(): string {
   return "#ffffff";
 }
 
+// The fuller renderer (capture-engine.ts, TDR-0256) arrives as its own file. The review
+// widget names where to load it from; the extension doesn't, because it may not run
+// remote code, and keeps the renderer below.
+type CaptureEngine = (background: string) => Promise<Blob | null>;
+
+declare global {
+  interface Window {
+    __backlineCapture?: CaptureEngine;
+  }
+}
+
+// How long the fuller renderer may take before the simple picture is used instead.
+const ENGINE_BUDGET_MS = 12_000;
+let engineUrl = "";
+let engine: Promise<CaptureEngine | null> | null = null;
+
+export function useCaptureEngine(url: string): void {
+  engineUrl = url;
+}
+
+export function hasCaptureEngine(): boolean {
+  return engineUrl !== "";
+}
+
+function loadEngine(): Promise<CaptureEngine | null> {
+  engine ??= new Promise<CaptureEngine | null>((resolve) => {
+    const script = document.createElement("script");
+    script.src = engineUrl;
+    script.onload = () => resolve(window.__backlineCapture ?? null);
+    script.onerror = () => {
+      // A blocked or failed load is tried again for the next comment.
+      engine = null;
+      script.remove();
+      resolve(null);
+    };
+    (document.head ?? document.documentElement).appendChild(script);
+  });
+  return engine;
+}
+
 export async function captureScreenshot(): Promise<Blob | null> {
+  if (!hasCaptureEngine()) return captureSimple();
+  // Both start now, so the fallback shows the same moment as the pin's marker.
+  const simple = captureSimple();
+  let timer = 0;
+  const full = loadEngine()
+    .then((render) => (render ? render(pageBackground()) : null))
+    .catch(() => null);
+  const limit = new Promise<null>((resolve) => {
+    timer = window.setTimeout(() => resolve(null), ENGINE_BUDGET_MS);
+  });
+  const picture = await Promise.race([full, limit]);
+  window.clearTimeout(timer);
+  return picture ?? simple;
+}
+
+async function captureSimple(): Promise<Blob | null> {
   try {
     const width = window.innerWidth;
     const height = window.innerHeight;

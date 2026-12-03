@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import * as boardApi from "../../board/api";
-import type { CommentOut, CommentStatus } from "../../board/api";
+import type { CommentOut } from "../../board/api";
 import { qk } from "../../../lib/query-keys";
 import * as pagesApi from "../../pages/api";
 import * as workspacesApi from "../../workspaces/api";
 import { CommentDetail } from "./comments/CommentDetail";
 import { CommentsList } from "./comments/CommentsList";
 import { FilterSortBar } from "./comments/FilterSortBar";
-import { StatusChips } from "./comments/StatusChips";
-import { commentBrowser, commentDeviceType } from "./comments/types";
+import { commentLanes } from "./comments/lanes";
+import { STATUS_META, commentBrowser, commentDeviceType } from "./comments/types";
 import { ViewOptionsBar } from "./comments/ViewOptionsBar";
 import { useCommentFilters } from "./comments/useCommentFilters";
+import type { TouchPanel } from "../../assets/TouchReview";
 
 interface CommentsTabProps {
   projectId: string;
@@ -26,6 +27,8 @@ interface CommentsTabProps {
   /** A pin clicked in the canvas (or a BugHunt AI finding): open that comment here. */
   openCommentRequest?: { commentId: string; nonce: number } | null;
   onOpenRequestHandled?: (nonce: number) => void;
+  /** Phone and tablet file review: the list covers the file on screen only. */
+  touch?: TouchPanel;
 }
 
 export function CommentsTab({
@@ -37,6 +40,7 @@ export function CommentsTab({
   onMovePin,
   openCommentRequest,
   onOpenRequestHandled,
+  touch,
 }: CommentsTabProps) {
   const commentsQuery = useQuery({
     queryKey: qk.projectComments(projectId),
@@ -76,8 +80,6 @@ export function CommentsTab({
     setActiveBrowsers,
     activeAssignees,
     setActiveAssignees,
-    displayMode,
-    setDisplayMode,
     groupBy,
     setGroupBy,
     openThreadId,
@@ -86,7 +88,10 @@ export function CommentsTab({
   } = useCommentFilters();
 
   const allThreads = useMemo(() => (comments ?? []).filter((c) => !c.parent_id), [comments]);
-  const lostCount = allThreads.filter((c) => c.recovery_status !== "ok" && !["resolved", "wont_fix"].includes(c.status)).length;
+  // On a phone or tablet the list is for the file on screen, like the count on the bar;
+  // another file's comments are found by opening that file.
+  const listedThreads = useMemo(() => touch && currentPageId ? allThreads.filter((c) => c.page_id === currentPageId) : allThreads, [touch, currentPageId, allThreads]);
+  const lostCount = listedThreads.filter((c) => c.recovery_status !== "ok" && !["resolved", "wont_fix"].includes(c.status)).length;
 
   // Replies (parent_id set) share the same flat list as top-level comments - grouped
   // here for the reply-count badge and the thread view, the same way BoardPage's own
@@ -113,20 +118,17 @@ export function CommentsTab({
 
   const openThreadComment = allThreads.find((c) => c.id === openThreadId) ?? null;
 
-  const statusCounts = useMemo(() => {
-    const counts: Record<CommentStatus, number> = {
-      todo: 0,
-      in_progress: 0,
-      in_review: 0,
-      blocked: 0,
-      resolved: 0,
-      wont_fix: 0,
-    };
-    for (const c of allThreads) counts[c.status] += 1;
-    return counts;
-  }, [allThreads]);
+  // Finished lanes start folded; the choice lasts while the panel is open.
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set(["resolved", "wont_fix"]));
+  function toggleLane(lane: string) {
+    setFolded((current) => {
+      const next = new Set(current);
+      if (next.has(lane)) next.delete(lane); else next.add(lane);
+      return next;
+    });
+  }
 
-  const filteredThreads = allThreads.filter((c) => {
+  const filteredThreads = listedThreads.filter((c) => {
     if (hideResolved && c.status === "resolved") return false;
     if (activeStatus && c.status !== activeStatus) return false;
     if (layerFilter !== "all" && c.layer !== layerFilter) return false;
@@ -150,10 +152,6 @@ export function CommentsTab({
         ),
     [filteredThreads, sortOrder],
   );
-
-  function onStatusChipClick(status: CommentStatus) {
-    setActiveStatus((prev) => (prev === status ? null : status));
-  }
 
   // Clicking a comment opens its detail here *and* takes the canvas to its pin, the
   // two halves of "show me this comment". The canvas side (ProjectOverviewPage) knows
@@ -182,6 +180,14 @@ export function CommentsTab({
   }, [openThreadId, settled, allThreads, setOpenThreadId]);
 
   if (openThreadComment) {
+    // Previous and next walk the rows in the order the list draws them.
+    const order = commentLanes(sortedThreads, groupBy, pages).flatMap((lane) => lane.comments);
+    const at = order.findIndex((c) => c.id === openThreadComment.id);
+    const nav = at < 0 ? undefined : {
+      position: `${at + 1} of ${order.length}`,
+      onPrev: at > 0 ? () => openComment(order[at - 1].id) : undefined,
+      onNext: at < order.length - 1 ? () => openComment(order[at + 1].id) : undefined,
+    };
     return (
       <CommentDetail
         key={openThreadComment.id}
@@ -192,25 +198,32 @@ export function CommentsTab({
         members={members}
         pages={pages}
         onBack={() => setOpenThreadId(null)}
+        nav={nav}
         onShowOnPage={(commentId) => onRevealComment?.(commentId)}
         onMovePin={onMovePin}
+        touch={touch}
       />
     );
   }
 
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <StatusChips
-        activeStatus={activeStatus}
-        statusCounts={statusCounts}
-        filteredCount={filteredThreads.length}
-        totalCount={allThreads.length}
-        onSelectAll={() => setActiveStatus(null)}
-        onStatusChipClick={onStatusChipClick}
-      />
+    <div className={`flex flex-col gap-3 p-4${touch ? " bl-touch-comments" : ""}`}>
+      <p className="bl-cm-count">
+        {filteredThreads.length === listedThreads.length
+          ? `${listedThreads.length} ${listedThreads.length === 1 ? "comment" : "comments"}`
+          : `${filteredThreads.length} of ${listedThreads.length} comments`}
+        {touch && currentPageId && <span>on this file</span>}
+        {/* A status that arrives in a link still applies, and says so. */}
+        {activeStatus && (
+          <span className="bl-tfil-chip">
+            {STATUS_META[activeStatus]?.label ?? activeStatus}
+            <button type="button" aria-label="Stop filtering by status" onClick={() => setActiveStatus(null)}>×</button>
+          </span>
+        )}
+      </p>
 
       <FilterSortBar
-        allThreads={allThreads}
+        allThreads={listedThreads}
         members={members}
         sortOrder={sortOrder}
         setSortOrder={setSortOrder}
@@ -232,10 +245,9 @@ export function CommentsTab({
         setCurrentPageOnly={setCurrentPageOnly}
         hideResolved={hideResolved}
         setHideResolved={setHideResolved}
-        displayMode={displayMode}
-        setDisplayMode={setDisplayMode}
         groupBy={groupBy}
         setGroupBy={setGroupBy}
+        hidePageOnly={Boolean(touch)}
       />
 
       {(lostCount > 0 || lostOnly) && (
@@ -249,17 +261,17 @@ export function CommentsTab({
         isLoading={commentsQuery.isLoading}
         isError={commentsQuery.isError}
         onRetry={() => commentsQuery.refetch()}
-        allThreads={allThreads}
+        allThreads={listedThreads}
         filteredThreads={filteredThreads}
         sortedThreads={sortedThreads}
-        displayMode={displayMode}
         groupBy={groupBy}
+        folded={folded}
+        onToggleLane={toggleLane}
         projectId={projectId}
         pages={pages}
         members={members}
         replyCountByCommentId={replyCountByCommentId}
         onNavigate={openComment}
-        onOpenThread={openComment}
         onClearFilters={clearFilters}
         selectedCommentId={selectedCommentId}
       />

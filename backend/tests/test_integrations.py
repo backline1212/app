@@ -5,6 +5,7 @@ message-formatting/layer-filtering logic. Third-party HTTP calls are mocked by r
 the shared class attribute rather than an instance method, so the test's own ASGI-backed
 `client` fixture is never affected)."""
 
+import base64
 from contextlib import contextmanager
 from typing import Any
 from unittest.mock import patch
@@ -327,6 +328,11 @@ async def test_disconnect_integration(client: AsyncClient, monkeypatch: pytest.M
 # --- ClickUp/Trello manual create-task/create-card round trip -------------------
 
 
+_ONE_PIXEL_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
 async def _register_page_and_comment(
     client: AsyncClient, ctx: dict[str, Any], *, with_screenshot: bool = False
 ) -> tuple[str, str]:
@@ -355,6 +361,17 @@ async def _register_page_and_comment(
         "device_type": "desktop",
         "url": "https://reviewable.example.com/",
     }
+    screenshot_key = None
+    if with_screenshot:
+        # A comment may only reference an image this actor actually uploaded.
+        upload = await client.post(
+            "/api/v1/uploads/direct",
+            data={"project_id": ctx["project_id"]},
+            files={"file": ("shot.png", _ONE_PIXEL_PNG, "image/png")},
+            headers=ctx["owner_headers"],
+        )
+        assert upload.status_code == 201, upload.text
+        screenshot_key = upload.json()["key"]
     comment_resp = await client.post(
         f"/api/v1/pages/{page_id}/comments",
         json={
@@ -362,7 +379,7 @@ async def _register_page_and_comment(
             "layer": "client",
             "anchor": anchor,
             "context": context,
-            "screenshot_key": "screenshots/fake-key.png" if with_screenshot else None,
+            "screenshot_key": screenshot_key,
             "capture_status": "ok",
         },
         headers=ctx["owner_headers"],

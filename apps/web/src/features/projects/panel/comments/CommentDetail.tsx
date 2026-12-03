@@ -22,6 +22,7 @@ import { qk } from "../../../../lib/query-keys";
 import { isAssetPageAddress, reviewPagePath } from "../../../../lib/review-page-path";
 import { usePreparedReply } from "../../../comments/use-prepared-reply";
 import { useReviewDraftGuard } from "../../../comments/use-review-draft-guard";
+import { useAssistantStore } from "../../../../stores/assistantStore";
 import { uploadReplyFiles } from "../../../comments/reply-uploads";
 import { renderWithMentions } from "../../../../lib/mentions";
 import { ticketRef } from "../../../../lib/ticket-ref";
@@ -29,7 +30,6 @@ import { timeAgo } from "../../../../lib/time";
 import { useOnClickOutside } from "../../../../lib/use-click-outside";
 import { useFloatingPosition } from "../../../../lib/use-floating-position";
 import { isClosed } from "../../../../lib/workflow";
-import { aiErrorMessage, suggestReply } from "../../../ai/api";
 import * as boardApi from "../../../board/api";
 import type { CommentLayer, CommentOut, CommentStatus } from "../../../board/api";
 import { MentionsInput } from "../../../comments/MentionsInput";
@@ -42,6 +42,7 @@ import { providerName } from "../../../integrations/providers";
 import { DatePicker } from "../../../tickets/components/DatePicker";
 import { FixCard } from "../../../comments/FixCard";
 import type { MemberOut } from "../../../workspaces/api";
+import type { TouchPanel } from "../../../assets/TouchReview";
 import {
   COMMENT_TAGS,
   PRIORITY_META,
@@ -75,9 +76,14 @@ export interface CommentDetailProps {
   members: MemberOut[];
   pages: PageOut[];
   onBack: () => void;
+  /** Where this comment sits in the list, and how to step to its neighbours. */
+  nav?: { position: string; onPrev?: () => void; onNext?: () => void };
   onShowOnPage: (commentId: string) => void;
   /** Website comments: pick a new element for the pin in the canvas (TDR-0186). */
   onMovePin?: (commentId: string) => void;
+  /** Phone and tablet file review (docs/tdr/0253): ticket rows, with the less used
+   * fields and tools under More. Undefined keeps the desktop detail. */
+  touch?: TouchPanel;
 }
 
 const icon = (paths: ReactNode, size = 12, strokeWidth = 2) => (
@@ -353,8 +359,10 @@ export function CommentDetail({
   members,
   pages,
   onBack,
+  nav,
   onShowOnPage,
   onMovePin,
+  touch,
 }: CommentDetailProps) {
   const queryClient = useQueryClient();
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
@@ -375,7 +383,7 @@ export function CommentDetail({
   const uploading = useRef(false);
   const [devTask, setDevTask] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [replySuggestion, setReplySuggestion] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
 
   const backRef = useRef<HTMLButtonElement>(null);
   const statusRef = useRef<HTMLButtonElement>(null);
@@ -438,7 +446,6 @@ export function CommentDetail({
       setBody("");
       setAttachments([]);
       setMentionedUserIds([]);
-      setReplySuggestion(null);
       // Upsert, not append: the comment.created broadcast for this same reply may
       // land first.
       setScrollToEnd((count) => count + 1);
@@ -476,17 +483,11 @@ export function CommentDetail({
     },
   });
 
-  const draft = useMutation({
-    mutationFn: () => suggestReply(workspaceId, projectId, comment.id),
-    onSettled: () => { void queryClient.invalidateQueries({ queryKey: qk.aiUsage(workspaceId) }); },
-    onSuccess: (result) => {
-      if (!reply.isFrozen()) setReplySuggestion(result.suggestions[0] ?? null);
-    },
-  });
+  const openAssistant = useAssistantStore((state) => state.ask);
   const guard = useReviewDraftGuard({
-    dirty: Boolean(body.trim() || attachments.length || replySuggestion || recording), pending: reply.isPending || isUploading || draft.isPending,
+    dirty: Boolean(body.trim() || attachments.length || recording), pending: reply.isPending || isUploading,
     unconfirmed: reply.locked,
-    discard: () => { reply.reset(); setBody(""); setAttachments([]); setMentionedUserIds([]); setReplySuggestion(null); },
+    discard: () => { reply.reset(); setBody(""); setAttachments([]); setMentionedUserIds([]); },
   });
 
   // A different comment (another row, or a pin clicked in the canvas) starts clean:
@@ -497,16 +498,15 @@ export function CommentDetail({
     setAttachments([]);
     setMentionedUserIds([]);
     setDevTask(null);
-    setReplySuggestion(null);
     setLayer(comment.layer);
     setConfirmLayer(false);
     setUploadError(null);
+    setMore(false);
     scrollRef.current?.scrollTo({ top: 0 });
     // None of these mutations are recreated by this comment change - useMutation keeps
-    // its isError/error from whichever comment last used it, so without this an "AI is
-    // busy" or "Could not post your reply" banner from a previous comment would still
-    // show under a fresh one that was never even asked yet.
-    draft.reset();
+    // its isError/error from whichever comment last used it, so without this a "Could not
+    // post your reply" banner from a previous comment would still show under a fresh one
+    // that was never even asked yet.
     reply.reset();
     update.reset();
     changeLayer.reset();
@@ -559,7 +559,7 @@ export function CommentDetail({
   }
 
   function submitReply() {
-    if ((!body.trim() && !reply.locked) || reply.isPending || uploading.current || draft.isPending) return;
+    if ((!body.trim() && !reply.locked) || reply.isPending || uploading.current) return;
     reply.mutate();
   }
 
@@ -603,6 +603,67 @@ export function CommentDetail({
   const isRegion = (comment.anchor as CommentAnchor).type === "region";
   const priority: CommentPriority = comment.priority ?? "medium";
 
+  // The first message and the tools sit in different places on touch.
+  const firstMessage = <Message comment={comment} showContext />;
+  const tools = (
+    <div className="bl-cd-tools">
+      <button
+        type="button"
+        className="bl-cd-tool"
+        disabled={reply.locked || reply.isPending}
+        onClick={() => openAssistant(`Draft a reply${comment.layer === "client" ? " to the client" : ""} for ticket ${ticketRef(comment)}.`)}
+      >
+        <SparkleIcon />
+        Write a reply for me
+      </button>
+      <button type="button" className="bl-cd-tool" onClick={() => setDevTask(devTaskText(comment, replies, page))}>
+        <CodeIcon />
+        Turn into a dev task
+      </button>
+      {canEdit && trackers.length > 0 && (
+        <>
+          <button
+            ref={sendRef}
+            type="button"
+            className="bl-cd-tool"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === "send"}
+            aria-busy={send.isPending}
+            disabled={send.isPending}
+            onClick={() => toggleMenu("send")}
+          >
+            <SendIcon />
+            {send.isPending ? "Sending…" : "Send to tracker"}
+          </button>
+          <DetailMenu triggerRef={sendRef} open={openMenu === "send"} label="Send this comment to" onClose={closeMenu}>
+            <div className="bl-cd-send-menu">
+              {trackers.map((tracker) => {
+                // Also an issue filed through an earlier connection of this tracker (TDR-0235).
+                const filed = (links ?? []).find((link) => link.integration_id === tracker.id || link.type === tracker.type);
+                return (
+                  <button
+                    key={tracker.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      closeMenu();
+                      sendRef.current?.focus();
+                      if (filed) window.open(filed.url, "_blank", "noopener");
+                      else send.mutate(tracker.id);
+                    }}
+                  >
+                    {providerName(tracker.type)}
+                    <small>{filed ? `${filed.external_id} ↗` : tracker.destination_label}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </DetailMenu>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div className="bl-cd">
       {guard.dialog}
@@ -611,6 +672,17 @@ export function CommentDetail({
           <BackIcon />
           All comments
         </button>
+        {nav && (
+          <span className="bl-cd-nav">
+            <button type="button" onClick={nav.onPrev} disabled={!nav.onPrev} aria-label="Previous comment" title="Previous comment">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+            </button>
+            <span>{nav.position}</span>
+            <button type="button" onClick={nav.onNext} disabled={!nav.onNext} aria-label="Next comment" title="Next comment">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          </span>
+        )}
         <span className="bl-cd-badges">
           <button
             type="button"
@@ -630,7 +702,8 @@ export function CommentDetail({
       {/* Fields and thread scroll together, so on a laptop-height screen the thread
           isn't squeezed into the few pixels the fields and reply box leave over. */}
       <div className="bl-cd-scroll" ref={scrollRef}>
-      <div className="bl-cd-meta">
+      {touch && <div className="bl-cd-msgs is-first">{firstMessage}</div>}
+      <div className={`bl-cd-meta${more ? " is-more" : ""}`}>
         {!canEdit && role && (
           <p className="bl-cd-readonly">You're a {roleLabel(role).toLowerCase()} here. Editors and managers change these.</p>
         )}
@@ -671,7 +744,7 @@ export function CommentDetail({
         </div>
 
         {!closed && (
-          <div className="bl-cd-row">
+          <div className="bl-cd-row is-extra">
             <span className="bl-cd-label">WAITING ON</span>
             <button
               ref={waitingRef}
@@ -729,7 +802,7 @@ export function CommentDetail({
           </div>
         )}
 
-        <div className="bl-cd-row">
+        <div className="bl-cd-row is-extra">
           <span className="bl-cd-label">TAGS</span>
           <span className="bl-cd-tags">
             {(comment.tags ?? []).map((tag) => (
@@ -818,7 +891,26 @@ export function CommentDetail({
           </DetailMenu>
         </div>
 
-        <div className="bl-cd-row">
+        {touch && (
+          <div className="bl-cd-row">
+            <span className="bl-cd-label">VISIBILITY</span>
+            <span className="bl-cd-seg" role="group" aria-label="Who can see this comment">
+              {(["client", "team"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={comment.layer === option}
+                  disabled={changeLayer.isPending}
+                  onClick={() => { if (comment.layer !== option) setConfirmLayer(true); }}
+                >
+                  {option === "client" ? "Client visible" : "Team only"}
+                </button>
+              ))}
+            </span>
+          </div>
+        )}
+
+        <div className="bl-cd-row is-extra">
           <span className="bl-cd-label">DUE</span>
           <DatePicker
             value={comment.due_at}
@@ -831,7 +923,7 @@ export function CommentDetail({
           {due && <span className={`bl-cd-due ${due.tone ? `is-${due.tone}` : ""}`}>{due.text}</span>}
         </div>
 
-        <div className="bl-cd-row">
+        <div className="bl-cd-row is-extra">
           <span className="bl-cd-label">PRIORITY</span>
           <span className="bl-cd-prio" role="group" aria-label="Priority">
             {PRIORITY_ORDER.map((option) => (
@@ -850,7 +942,7 @@ export function CommentDetail({
         </div>
         </fieldset>
 
-        <div className="bl-cd-row">
+        <div className="bl-cd-row is-extra">
           <span className="bl-cd-label">{assetAnchor?.asset_id ? "FILE" : "PAGE"}</span>
           <button
             type="button"
@@ -870,7 +962,7 @@ export function CommentDetail({
         </div>
 
         {(links ?? []).length > 0 && (
-          <div className="bl-cd-row">
+          <div className="bl-cd-row is-extra">
             <span className="bl-cd-label">FILED IN</span>
             <span className="bl-cd-links">
               {(links ?? []).map((link) => (
@@ -892,10 +984,15 @@ export function CommentDetail({
             Couldn't change who can see this comment.
           </p>
         )}
+        {touch && more && canComment && tools}
+        {touch && more && canEdit && touch.onMovePin && !comment.parent_id && (
+          <button type="button" className="bl-cd-more" onClick={() => touch.onMovePin?.(comment.id)}>Move pin</button>
+        )}
+        {touch && <button type="button" className="bl-cd-more" aria-expanded={more} onClick={() => setMore((open) => !open)}>{more ? "Less" : "More"}</button>}
       </div>
 
       <div className="bl-cd-msgs">
-        <Message comment={comment} showContext />
+        {!touch && firstMessage}
         {replies.map((item) => (
           <Message
             key={item.id}
@@ -928,6 +1025,11 @@ export function CommentDetail({
             <pre>{devTask}</pre>
           </div>
         )}
+        {touch && canEdit && (
+          <button type="button" className="bl-quiet bl-cd-own" disabled={update.isPending} onClick={() => setStatus(closed ? "todo" : "resolved")}>
+            {closed ? "Reopen" : "Mark resolved"}
+          </button>
+        )}
       </div>
       </div>
 
@@ -947,74 +1049,12 @@ export function CommentDetail({
           submitReply();
         }}
       >
-        <div className="bl-cd-tools">
-          <button
-            type="button"
-            className="bl-cd-tool"
-            aria-busy={draft.isPending}
-            disabled={draft.isPending || !workspaceId || reply.locked || reply.isPending}
-            onClick={() => draft.mutate()}
-          >
-            <SparkleIcon />
-            {draft.isPending ? "Writing..." : "Write a reply for me"}
-          </button>
-          <button type="button" className="bl-cd-tool" onClick={() => setDevTask(devTaskText(comment, replies, page))}>
-            <CodeIcon />
-            Turn into a dev task
-          </button>
-          {canEdit && trackers.length > 0 && (
-            <>
-              <button
-                ref={sendRef}
-                type="button"
-                className="bl-cd-tool"
-                aria-haspopup="menu"
-                aria-expanded={openMenu === "send"}
-                aria-busy={send.isPending}
-                disabled={send.isPending}
-                onClick={() => toggleMenu("send")}
-              >
-                <SendIcon />
-                {send.isPending ? "Sending…" : "Send to tracker"}
-              </button>
-              <DetailMenu triggerRef={sendRef} open={openMenu === "send"} label="Send this comment to" onClose={closeMenu}>
-                <div className="bl-cd-send-menu">
-                  {trackers.map((tracker) => {
-                    // Also an issue filed through an earlier connection of this tracker (TDR-0235).
-                    const filed = (links ?? []).find((link) => link.integration_id === tracker.id || link.type === tracker.type);
-                    return (
-                      <button
-                        key={tracker.id}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          closeMenu();
-                          sendRef.current?.focus();
-                          if (filed) window.open(filed.url, "_blank", "noopener");
-                          else send.mutate(tracker.id);
-                        }}
-                      >
-                        {providerName(tracker.type)}
-                        <small>{filed ? `${filed.external_id} ↗` : tracker.destination_label}</small>
-                      </button>
-                    );
-                  })}
-                </div>
-              </DetailMenu>
-            </>
-          )}
-        </div>
+        {!touch && tools}
         {send.isError && (
           <p role="alert" className="bl-error">
             {send.error instanceof Error ? send.error.message : "Could not send this comment."}
           </p>
         )}
-        {draft.isError && (
-          <p role="alert" className="bl-error">
-            {aiErrorMessage(draft.error, "Could not draft a reply right now.")}
-          </p>
-        )}
-        {replySuggestion && <div className="bl-form"><p>{replySuggestion}</p><div className="bl-chip-row"><button type="button" className="bl-quiet" disabled={reply.locked || reply.isPending} onClick={() => { setBody(replySuggestion); setMentionedUserIds([]); setReplySuggestion(null); }}>{body.trim() ? "Replace reply with suggestion" : "Use suggested reply"}</button><button type="button" className="bl-quiet" onClick={() => setReplySuggestion(null)}>Dismiss suggestion</button></div></div>}
         <MentionsInput
           value={body}
           readOnly={reply.locked || reply.isPending}
@@ -1023,7 +1063,7 @@ export function CommentDetail({
           onMentionedIdsChange={setMentionedUserIds}
           placeholder={`Reply to ${firstName(comment.author_name)}…`}
           aria-label={`Reply to ${comment.author_name}`}
-          rows={3}
+          rows={touch ? 1 : 3}
           className="bl-cd-textarea"
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -1054,7 +1094,7 @@ export function CommentDetail({
             disabled={isUploading || reply.locked || reply.isPending}
           >
             <ImageIcon />
-            {isUploading ? "Uploading…" : "Attach a screenshot"}
+            {isUploading ? "Uploading…" : touch ? <span>Attach</span> : "Attach a screenshot"}
           </button>
           <RecordButtons
             disabled={isUploading || reply.locked || reply.isPending}
@@ -1078,10 +1118,10 @@ export function CommentDetail({
           </p>
         )}
         <div className="bl-cd-actions">
-          <button type="submit" className="bl-button" disabled={reply.isPending || isUploading || recording || draft.isPending || !body.trim()}>
+          <button type="submit" className="bl-button" disabled={reply.isPending || isUploading || recording || !body.trim()}>
             {reply.isPending ? "Posting…" : reply.locked ? "Retry reply save" : "Post reply"}
           </button>
-          {canEdit && (
+          {!touch && canEdit && (
             <button
               type="button"
               className="bl-quiet bl-cd-resolve"
@@ -1108,7 +1148,7 @@ export function CommentDetail({
             {reply.error?.message} {reply.locked && "Saving is unconfirmed. Retry sends the original reply; check Backline before posting it again."}
           </p>
         )}
-        {(body.trim() || reply.locked) && <button type="button" className="bl-quiet" onClick={() => void reply.copyText()}>Copy reply text</button>}
+        {(touch ? reply.locked : body.trim() || reply.locked) && <button type="button" className="bl-quiet" onClick={() => void reply.copyText()}>Copy reply text</button>}
         {reply.copyStatus && <p role="status" className="bl-inline-note">{reply.copyStatus}</p>}
         {reply.completionWarning && <p role="status" className="bl-inline-note">{reply.completionWarning}</p>}
       </form>

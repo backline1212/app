@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useDraftNavigationGuard } from "../../lib/draft-navigation";
 import { qk } from "../../lib/query-keys";
@@ -22,6 +22,9 @@ import { ProjectMenu } from "../projects/ProjectMenu";
 import { ArrowLeftIcon, CheckCircleIcon, CommentsIcon, PointerIcon, ShareIcon, ZoomInIcon, ZoomOutIcon } from "../projects/panel/icons";
 import type { Schemas } from "@backline/types";
 import { nameInitials } from "../../lib/initials";
+import { readTouchLayout, useKeyboardInset, useTouchLayout } from "../../lib/use-touch-layout";
+import { type ReviewTool, SheetHandle, type TouchPanel, TouchReviewBar } from "./TouchReview";
+import "../../styles/review-touch.css";
 
 type Comment = Schemas["CommentOut"];
 
@@ -31,6 +34,8 @@ export interface AssetSidePanelContext {
   selectedCommentId: string | null;
   onRevealComment: (commentId: string) => void;
   openCommentRequest: { commentId: string; nonce: number } | null;
+  /** Set on phones and tablets only. */
+  touch?: TouchPanel;
 }
 
 const ZOOM_MIN = 0.25;
@@ -148,8 +153,22 @@ export function AssetReview({
   const [fileError, setFileError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const [showFiles, setShowFiles] = useState(false);
-  // Open beside the file on desktop; on a phone the drawer would cover the file.
-  const [guestPanelOpen, setGuestPanelOpen] = useState(() => typeof window === "undefined" || window.innerWidth > 760);
+  // Open beside the file on desktop; on a phone or tablet the panel would cover the file.
+  const [guestPanelOpen, setGuestPanelOpen] = useState(() => typeof window === "undefined" || (!readTouchLayout() && window.innerWidth > 760));
+  // Phone and tablet review (docs/tdr/0253): a docked tool bar and a panel that slides
+  // up or sits at the side. Null keeps the desktop screen exactly as it is.
+  const touch = useTouchLayout();
+  const sideLayout = touch === "phoneLand" || touch === "tabLand";
+  const [drawTool, setDrawTool] = useState(false);
+  const [touchMenu, setTouchMenu] = useState<"files" | "more" | null>(null);
+  const [sheetFull, setSheetFull] = useState(false);
+  // Closing the new-comment panel by accident keeps the unsent comment.
+  const [composerHidden, setComposerHidden] = useState(false);
+  const [listFilter, setListFilter] = useState<"open" | "done">("open");
+  const [movingPin, setMovingPin] = useState("");
+  // While a box is being dragged out, the panel stays away from under the finger.
+  const [drawing, setDrawing] = useState(false);
+  const pinching = useRef(false);
   const [navigationWarning, setNavigationWarning] = useState("");
   const [saveWarning, setSaveWarning] = useState("");
   const [retryLocked, setRetryLocked] = useState(false);
@@ -449,6 +468,8 @@ export function AssetReview({
   }
   const reanchorMutation = useMutation({ mutationFn: ({ commentId, region }: { commentId: string, region: api.Region }) => api.reanchorComment(projectId, asset!.id, commentId, region), onSuccess: refresh });
   const [zoomScale, setZoomScale] = useState(1);
+  const zoomRef = useRef(zoomScale);
+  zoomRef.current = zoomScale;
   const [rotation, setRotation] = useState(0);
   // Zoom and rotation are CSS transforms on the sheet, which never change its layout
   // box - so the sheet sits inside a frame sized to its *transformed* footprint, and the
@@ -492,6 +513,7 @@ export function AssetReview({
   }, [showFiles, switchTo, asset?.id, changeLocation]);
 
   function selectFile(file: api.Asset) {
+    setTouchMenu(null);
     if (file.id === asset?.id || keepDraft()) return;
     changeLocation(file, 1, ""); setDraft(null); resetView();
   }
@@ -546,10 +568,16 @@ export function AssetReview({
 
   function handleContainerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (!annotationMode || !mediaReady || !asset || post.isPending || (e.target as HTMLElement).closest('button')) return;
-    if (keepDraft()) return;
+    // Comment on touch waits for the click (placeByTap), so dragging still scrolls the file.
+    if (touch && (movingPin || !drawTool)) return;
+    if (pinching.current) return;
+    // An unsent comment on touch moves to the new spot and keeps its text.
+    if (!canMoveDraft() && keepDraft()) return;
+    setComposerHidden(false);
     e.preventDefault();
     start.current = getPoint(e.clientX, e.clientY, e.currentTarget);
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (touch) setDrawing(true);
     setDraft({ ...start.current, width: 0, height: 0, page_number: page });
     setSelected("");
   }
@@ -579,6 +607,8 @@ export function AssetReview({
   }
 
   function handleContainerUp() {
+    // Shown a moment later: the click that follows this release must not land on the panel.
+    if (drawing) window.setTimeout(() => setDrawing(false), 80);
     if (draggingComment && tempRegion) {
       const moved = JSON.stringify(tempRegion.region) !== JSON.stringify(draggingComment.startRegion);
       if (moved) reanchorMutation.mutate({ commentId: tempRegion.id, region: tempRegion.region });
@@ -589,7 +619,35 @@ export function AssetReview({
     start.current = null;
   }
 
+  function canMoveDraft(): boolean {
+    return Boolean(touch && draft && !retryLocked && !post.isPending && !reply.trim());
+  }
+
+  // A tap, as opposed to a scroll or pinch, is the only touch gesture that ends in a click.
+  function placeByTap(e: React.MouseEvent<HTMLDivElement>) {
+    if (!touch || (drawTool && !movingPin) || pinching.current) return;
+    if (!annotationMode || !mediaReady || !asset || post.isPending || (e.target as HTMLElement).closest('button')) return;
+    const point = getPoint(e.clientX, e.clientY, e.currentTarget);
+    if (movingPin) {
+      const moving = fileThreads.find(comment => comment.id === movingPin);
+      const region = moving ? regionOf(moving) : undefined;
+      if (region) {
+        const x = Math.min(point.x, 1 - (region.width || 0)), y = Math.min(point.y, 1 - (region.height || 0));
+        reanchorMutation.mutate({ commentId: movingPin, region: { ...region, x, y, page_number: page } });
+      }
+      setMovingPin("");
+      return;
+    }
+    if (!canMoveDraft() && keepDraft()) return;
+    setComposerHidden(false); setTouchMenu(null);
+    if (!draft) setSelected("");
+    setDraft({ ...point, width: 0, height: 0, page_number: page });
+  }
+
   function handleContainerCancel() {
+    // On touch the browser cancels the pointer when it starts scrolling; nothing was drawn.
+    setDrawing(false);
+    if (touch && !start.current && !draggingComment) return;
     setDraggingComment(null);
     setTempRegion(null);
     start.current = null;
@@ -621,7 +679,7 @@ export function AssetReview({
   useLayoutEffect(() => { if (draft && mediaReady) placeComposer(); else setComposerPosition(null); }, [draft, mediaReady, zoomScale, rotation, sheetSize, placeComposer, retryLocked, post.error, copyStatus]);
   // The card mounts hidden until it has been placed, which defeats autoFocus - focus the
   // text box once it is visible, so typing and Esc reach it straight away.
-  const composerShown = composerPosition !== null;
+  const composerShown = composerPosition !== null && !composerHidden && !drawing;
   useEffect(() => {
     if (!composerShown) return;
     const card = composerRef.current;
@@ -632,6 +690,57 @@ export function AssetReview({
     window.addEventListener("resize", placeComposer);
     return () => window.removeEventListener("resize", placeComposer);
   }, [draft, placeComposer]);
+
+  useEffect(() => { if (!draft) setComposerHidden(false); }, [draft]);
+  useEffect(() => { setSheetFull(false); setTouchMenu(null); }, [touch, asset?.id, selected]);
+  // Two fingers zoom the file. The browser's own page zoom is off on the stage, so the
+  // pins stay in step with the picture.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !touch) return;
+    let from: { distance: number; scale: number } | null = null;
+    const spread = (event: TouchEvent) => {
+      const [a, b] = [event.touches[0], event.touches[1]];
+      return a && b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0;
+    };
+    const onStart = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return;
+      pinching.current = true;
+      // A box that had only just started under the first finger is not a comment.
+      if (start.current) { start.current = null; setDraft(null); setDrawing(false); }
+      from = { distance: spread(event) || 1, scale: zoomRef.current };
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!from || event.touches.length !== 2) return;
+      event.preventDefault();
+      setZoomScale(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round((from.scale * spread(event) / from.distance) * 100) / 100)));
+    };
+    const onEnd = (event: TouchEvent) => { if (event.touches.length === 0) { pinching.current = false; from = null; } };
+    stage.addEventListener("touchstart", onStart, { passive: true });
+    stage.addEventListener("touchmove", onMove, { passive: false });
+    stage.addEventListener("touchend", onEnd);
+    stage.addEventListener("touchcancel", onEnd);
+    return () => {
+      stage.removeEventListener("touchstart", onStart);
+      stage.removeEventListener("touchmove", onMove);
+      stage.removeEventListener("touchend", onEnd);
+      stage.removeEventListener("touchcancel", onEnd);
+      pinching.current = false;
+    };
+  }, [touch]);
+  const keyboardInset = useKeyboardInset(Boolean(touch));
+  // Keep the pinned spot in view above a slide-up new-comment panel.
+  useEffect(() => {
+    if (!touch || sideLayout || !draft || !composerShown) return;
+    const frame = window.requestAnimationFrame(() => {
+      const stage = stageRef.current, marker = draftMarker.current, card = composerRef.current;
+      if (!stage || !marker || !card) return;
+      const spot = marker.getBoundingClientRect(), view = stage.getBoundingClientRect();
+      const bottom = Math.min(view.bottom, card.getBoundingClientRect().top);
+      if (spot.top < view.top + 40 || spot.bottom > bottom - 12) stage.scrollBy({ top: spot.top - (view.top + (bottom - view.top) / 2) });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [touch, sideLayout, draft, composerShown, keyboardInset, sheetFull]);
 
   function onComposerKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); submitComment(); }
@@ -651,6 +760,10 @@ export function AssetReview({
     selectedCommentId: selected || null,
     onRevealComment: (commentId) => { if (!keepDraft() && asset && fileThreads.some(c => c.id === commentId)) changeLocation(asset, page, commentId); },
     openCommentRequest,
+    touch: touch ? {
+      sheet: sideLayout ? undefined : { full: sheetFull, onFull: setSheetFull },
+      onMovePin: canEdit && !earlierVersion && !hasDraft ? startMovePin : undefined,
+    } : undefined,
   });
   const statusText = !asset ? (assets.isLoading ? "Loading files…" : "No file open")
     : mediaFailure && !mediaReady ? `${asset.filename} couldn't be shown — comments are still available`
@@ -660,15 +773,55 @@ export function AssetReview({
     : canComment ? "View mode — open a pin to read it. Press C to comment"
     : "View only — your role on this project can't add comments";
   const replies = selectedComment ? (visibleComments ?? []).filter((c) => c.parent_id === selectedComment.id).sort((a, b) => a.created_at.localeCompare(b.created_at)) : [];
+  const tool: ReviewTool = !annotationMode ? "view" : drawTool ? "draw" : "comment";
+  // The team's panel keeps its open tab in the address (ProjectSidePanel), so the bar reads and writes it.
+  const teamPanel = params.get("panel");
+  const panelOpen = renderSidePanel ? (teamPanel ? teamPanel !== "closed" : Boolean(selected)) : guestPanelOpen;
+  const composerOpen = Boolean(draft && mediaReady && !composerHidden && !drawing);
+  const resolvedCount = fileThreads.length - openThreads.length;
+  const listThreads = touch ? fileThreads.filter(c => ["resolved", "wont_fix"].includes(c.status) === (listFilter === "done")) : fileThreads;
+  function chooseTool(next: ReviewTool) {
+    setTouchMenu(null); setMovingPin("");
+    setDrawTool(next === "draw");
+    if (next === "view") { setCommentMode(false); setDraft(null); } else setCommentMode(true);
+  }
+  function openTeamPanel(panel: string) {
+    setTouchMenu(null);
+    if (keepDraft()) return;
+    setParams(previous => { const next = new URLSearchParams(previous); next.set("panel", panel); return next; }, { replace: true });
+  }
+  /** The panel closes so the whole file can be tapped for the pin's new spot. */
+  function startMovePin(commentId: string) {
+    setTouchMenu(null); setMovingPin(commentId); setDrawTool(false); setCommentMode(true);
+    if (renderSidePanel) openTeamPanel("closed"); else setGuestPanelOpen(false);
+  }
+  // x and swipe down: an empty comment is dropped, anything written is kept to resume.
+  function closeComposer() {
+    if (post.isPending || recording) return;
+    setSheetFull(false);
+    if (!body.trim() && !files.length && !uploadingFiles && !retryLocked) cancelComment();
+    else { setComposerHidden(true); (document.activeElement as HTMLElement | null)?.blur(); }
+  }
+  function toggleComments() {
+    setTouchMenu(null); setSheetFull(false);
+    if (composerOpen) {
+      closeComposer();
+      if (renderSidePanel) openTeamPanel("comments"); else setGuestPanelOpen(true);
+    } else if (renderSidePanel) openTeamPanel(panelOpen ? "closed" : "comments");
+    else setGuestPanelOpen(open => !open);
+  }
 
-  return <main className="bl-review-workspace bl-asset-workspace">
+  const touchClass = touch ? ` bl-touch bl-touch-${touch} ${sideLayout ? "is-side" : "is-sheet"}${drawTool ? " is-draw" : ""}${touchMenu ? ` is-${touchMenu}-open` : ""}${composerOpen ? " is-composing" : ""}${panelOpen ? " is-panel-open" : ""}${sheetFull ? " is-sheet-full" : ""}${keyboardInset > 100 ? " is-kb" : ""}` : "";
+
+  return <main className={`bl-review-workspace bl-asset-workspace${touchClass}`} style={touch ? { "--bl-kb": `${keyboardInset}px` } as CSSProperties : undefined}>
     <header className="bl-review-header">
       <div className="bl-review-identity">
         {workspaceSlug
           ? <Link to={`/w/${workspaceSlug}`} className="bl-review-icon-button" aria-label="Back to all projects" title="All projects" onClick={event => { if (keepDraft()) event.preventDefault(); }}><ArrowLeftIcon /></Link>
           : branding?.logo_url ? <img className="bl-brand-logo" src={branding.logo_url} alt={branding.display_name ?? ""} onError={(event) => { event.currentTarget.hidden = true; }} />
           : <span className="bl-asset-brand" aria-hidden="true">{branding?.display_name ? branding.display_name.slice(0, 1).toUpperCase() : "B"}</span>}
-        <div>
+        <div className="bl-asset-heading">
+          {touch && <button type="button" className="bl-touch-switch" aria-label="Switch file" aria-expanded={touchMenu === "files"} onClick={() => setTouchMenu(menu => menu === "files" ? null : "files")} />}
           <div className="bl-review-title-line">
             <h1>{title}</h1>
             <span className="bl-review-environment is-file"><i aria-hidden="true" />{typeLabel}</span>
@@ -678,7 +831,14 @@ export function AssetReview({
           </span>
         </div>
       </div>
+      {touch && <button type="button" className="bl-touch-more" aria-label="More" aria-expanded={touchMenu === "more"} onClick={() => setTouchMenu(menu => menu === "more" ? null : "more")}>•••</button>}
       <div className="bl-review-header-tools">
+        {touch && <div className="bl-touch-menu-items">
+          {selectedComment && canEdit && !earlierVersion && <button type="button" disabled={hasDraft} onClick={() => startMovePin(selectedComment.id)}>Move pin</button>}
+          <button type="button" disabled={!asset} onClick={() => { setTouchMenu(null); setRotation(r => (r + 90) % 360); }}>Rotate file</button>
+          {project && <button type="button" disabled={hasDraft} onClick={() => { setTouchMenu(null); setShowFiles(true); }}>Manage files</button>}
+          {renderSidePanel && ([["details", "Details"], ["mcp", "MCP"], ["integrations", "Integrations"]] as const).map(([id, label]) => <button key={id} type="button" disabled={hasDraft} onClick={() => openTeamPanel(id)}>{label}</button>)}
+        </div>}
         <div className="bl-review-mode" aria-label="Review mode">
           <button type="button" aria-pressed={!annotationMode} disabled={hasDraft} title="View (V) — read pins without adding new ones" onClick={() => { setCommentMode(false); setDraft(null); }}>
             <PointerIcon width={13} height={13} />View
@@ -761,14 +921,16 @@ export function AssetReview({
       ].filter(Boolean);
       return notices.length ? <div className="bl-asset-notices">{notices}</div> : null;
     })()}
+    {touch && touchMenu && <button type="button" className="bl-touch-scrim" aria-label="Close menu" onClick={() => setTouchMenu(null)} />}
     <section className="bl-review-main" aria-label="File review canvas">
       <div ref={stageRef} className={`bl-review-stage bl-asset-stage ${annotationMode ? "is-commenting" : "is-browsing"}`} onScroll={draft ? placeComposer : undefined}>
-        {asset ? <div className="bl-asset-frame" style={frameSize}><div ref={sheetRef} className={`bl-asset-sheet ${annotationMode ? 'commenting' : ''}${mobile ? ' is-device' : ''}`} style={{ maxWidth: fitWidth ?? undefined, transform: `translate(-50%, -50%) scale(${zoomScale}) rotate(${rotation}deg)` }} onPointerDown={handleContainerDown} onPointerMove={handleContainerMove} onPointerUp={handleContainerUp} onPointerCancel={handleContainerCancel}>
+        {asset ? <div className="bl-asset-frame" style={frameSize}><div ref={sheetRef} className={`bl-asset-sheet ${annotationMode ? 'commenting' : ''}${mobile ? ' is-device' : ''}`} style={{ maxWidth: fitWidth ?? undefined, transform: `translate(-50%, -50%) scale(${zoomScale}) rotate(${rotation}deg)` }} onPointerDown={handleContainerDown} onPointerMove={handleContainerMove} onPointerUp={handleContainerUp} onPointerCancel={handleContainerCancel} onClick={placeByTap}>
           <AssetPreview key={asset.id} asset={asset} projectId={projectId} pageNumber={page} guest={guest} onReady={onMediaReady} onFailed={setMediaFailure} onManageFiles={project ? () => setShowFiles(true) : undefined} />
           {mediaReady && roots.map((comment) => {
             const region = tempRegion?.id === comment.id ? tempRegion.region : regionOf(comment)!;
             const area = hasArea(region);
-            const movable = annotationMode && canEdit && !hasDraft && !reanchorMutation.isPending;
+            // On touch a drag scrolls the file, so pins move through More, then Move pin.
+            const movable = !touch && annotationMode && canEdit && !hasDraft && !reanchorMutation.isPending;
             return (
               <div
                 key={comment.id}
@@ -844,10 +1006,12 @@ export function AssetReview({
           </div>
         </div>}
       </div>
+      {touch && movingPin && <div className="bl-touch-banner" role="status">Tap the new spot for the pin <button type="button" onClick={() => setMovingPin("")}>Cancel</button></div>}
 
       {sidePanel ?? (
         <div className="bl-review-sidepanel">
           {guestPanelOpen && <div className="bl-review-drawer" role="complementary" aria-label="Comments">
+            {touch && !sideLayout && <SheetHandle full={sheetFull} onFull={setSheetFull} onClose={() => setGuestPanelOpen(false)} />}
             <div className="bl-review-drawer-head">
               <h2 className="text-sm font-semibold">Comments <span className="bl-count">{fileThreads.length}</span></h2>
               <button type="button" onClick={() => setGuestPanelOpen(false)} aria-label="Close panel" className="bl-review-drawer-close">×</button>
@@ -937,9 +1101,16 @@ export function AssetReview({
               ) : comments.isPending && asset ? <p className="bl-asset-pane-note" role="status">Loading comments…</p>
                 : comments.error && !visibleComments ? <div className="bl-asset-pane-note" role="alert"><p>Saved feedback could not be loaded.</p><button type="button" className="bl-button" disabled={comments.isFetching} onClick={() => void comments.refetch()}>Retry comments</button></div>
                 : selected && comments.isSuccess ? <div className="bl-empty"><h2>Comment unavailable</h2><p>This comment may have been removed or is outside your current review access.</p><button type="button" className="bl-button" disabled={hasDraft} onClick={() => setSelected("")}>Show available comments</button></div>
-                : fileThreads.length > 0 ? (
+                : fileThreads.length > 0 || (touch && draft && composerHidden) ? (
+                  <>
+                  {touch && <div className="bl-touch-filter" role="group" aria-label="Show comments">
+                    <button type="button" aria-pressed={listFilter === "open"} onClick={() => setListFilter("open")}>Open {openThreads.length}</button>
+                    <button type="button" aria-pressed={listFilter === "done"} onClick={() => setListFilter("done")}>Resolved {resolvedCount}</button>
+                  </div>}
+                  {touch && draft && composerHidden && <button type="button" className="bl-touch-kept" onClick={() => setComposerHidden(false)}><strong>Unsent comment kept</strong><span>{body.trim() || "No text yet"}</span></button>}
+                  {touch && listThreads.length === 0 && <p className="bl-asset-pane-note">{listFilter === "open" ? "No open comments on this file." : "Nothing resolved on this file yet."}</p>}
                   <ul className="bl-asset-comment-list">
-                    {fileThreads.map((c) => {
+                    {listThreads.map((c) => {
                       const replyCount = (visibleComments ?? []).filter(r => r.parent_id === c.id).length;
                       const commentPage = regionOf(c)?.page_number ?? 1;
                       return <li key={c.id}>
@@ -954,10 +1125,11 @@ export function AssetReview({
                       </li>;
                     })}
                   </ul>
+                  </>
                 ) : (
                   <div className="bl-empty bl-asset-pane-empty">
                     <h2>No comments yet</h2>
-                    <p>{canComment ? "Click anywhere on the file to pin a comment, or drag to highlight an area." : "Comments on this file will show up here."}</p>
+                    <p>{!canComment ? "Comments on this file will show up here." : touch ? "Tap the file to pin a comment, or choose Draw to mark an area." : "Click anywhere on the file to pin a comment, or drag to highlight an area."}</p>
                   </div>
                 )}
             </div>
@@ -975,18 +1147,19 @@ export function AssetReview({
     {draft && mediaReady && (
       <form
         ref={composerRef}
-        className="bl-asset-composer"
+        className={`bl-asset-composer${composerHidden || drawing ? " is-hidden" : ""}`}
         role="dialog"
         aria-label="New comment"
         style={composerPosition ? { left: composerPosition.left, top: composerPosition.top } : { visibility: "hidden" }}
         onKeyDown={onComposerKeyDown}
         onSubmit={(e) => { e.preventDefault(); submitComment(); }}
       >
+        {touch && !sideLayout && <SheetHandle full={sheetFull} onFull={setSheetFull} onClose={closeComposer} />}
         <div className="bl-asset-composer-head">
           <span className="bl-asset-composer-av" aria-hidden="true">{nameInitials(guestName ?? "You")}</span>
           <strong>New comment</strong>
           <span className="bl-asset-composer-loc" title={asset?.filename}>{asset?.filename}{isPdf ? ` · p.${draft.page_number}` : ""}</span>
-          <button type="button" className="bl-asset-composer-close" aria-label="Cancel comment" disabled={post.isPending} onClick={cancelComment}>×</button>
+          <button type="button" className="bl-asset-composer-close" aria-label={touch ? "Close panel" : "Cancel comment"} disabled={post.isPending} onClick={touch ? closeComposer : cancelComment}>×</button>
         </div>
         <fieldset disabled={post.isPending || retryLocked}>
           <textarea className="bl-input" aria-label="Comment" required maxLength={10_000} rows={3} value={body} onChange={(e) => { if (!posting.current && !retryLocked) setBody(e.target.value); }} placeholder="What needs to change here?" />
@@ -1030,11 +1203,13 @@ export function AssetReview({
         {copyStatus.startsWith("Select") && <textarea className="bl-input" readOnly aria-label="Original comment text to copy" value={body} onFocus={event => event.target.select()} />}
         <div className="cp-foot">
           <span className="bl-cp-hint"><kbd>{isMac ? "⌘" : "Ctrl"}</kbd> <kbd>↵</kbd> to post</span>
-          <button className="cp-cancel" type="button" disabled={post.isPending} onClick={cancelComment}>{retryLocked ? "Close" : "Cancel"}</button>
+          <button className="cp-cancel" type="button" disabled={post.isPending} onClick={cancelComment}>{retryLocked ? "Close" : touch ? "Discard" : "Cancel"}</button>
           <button className="cp-post" disabled={post.isPending || !body.trim() || !canComment || uploadingFiles > 0 || recording || (!mediaReady && !retryLocked)}>{post.isPending ? "Saving…" : retryLocked ? "Retry save" : "Post comment"}</button>
         </div>
       </form>
     )}
+
+    {touch && <TouchReviewBar tool={tool} canComment={canComment && !earlierVersion} locked={hasDraft} count={openThreads.length} commentsOpen={panelOpen && !composerOpen} onTool={chooseTool} onComments={toggleComments} />}
 
     <footer className="bl-review-statusbar">
       <div className="bl-review-status-controls">

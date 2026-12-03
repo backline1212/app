@@ -14,6 +14,7 @@ import * as mcpApi from "../mcp/api";
 import { MCP_CLIENT_BY_ID } from "../mcp/clients";
 import type { WorkspaceOut } from "../workspaces/api";
 import { useToast } from "../../components/Toast";
+import { AiTabs } from "../ai/AiTabs";
 
 // One place to see and revoke every credential you hold in this workspace. There are
 // two kinds, issued by different backends:
@@ -146,6 +147,7 @@ export function ApiKeysPage() {
           </p>
         </div>
       </header>
+      <AiTabs workspaceSlug={workspace.slug} />
 
       <section className="bl-attention bl-int-section">
         <header>
@@ -220,7 +222,7 @@ export function ApiKeysPage() {
             Your keys <span className="bl-count">{rows.length}</span>
           </h2>
           <span>
-            API keys and <Link to={`/w/${workspace.slug}/mcp`}>MCP tokens</Link> you&apos;ve created in this workspace.
+            API keys and <Link to={`/w/${workspace.slug}/ai#connect`}>AI keys</Link> you&apos;ve created in this workspace.
           </span>
         </header>
         {loading && <LoadingScreen inline />}
@@ -235,8 +237,8 @@ export function ApiKeysPage() {
         {!loading && !loadError && rows.length === 0 && (
           <div className="bl-keys-empty">
             <EmptyArt kind="keys" />
-            <p>No keys yet. Create an API key above, or an MCP token for your coding agent on the{" "}
-              <Link to={`/w/${workspace.slug}/mcp`}>MCP server</Link> page.</p>
+            <p>No keys yet. Create an API key above, or a key for your AI tools on the{" "}
+              <Link to={`/w/${workspace.slug}/ai#connect`}>AI</Link> page.</p>
           </div>
         )}
         {rows.length > 0 && (

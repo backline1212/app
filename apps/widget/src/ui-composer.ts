@@ -4,6 +4,7 @@ import { carryMarker } from "./capture-marker";
 import { cardHeaderHtml, escapeHtml, observeCardPlacement, placeCard, svg, TAG_ICONS, scrollBehavior } from "./ui-card";
 import { diagnosticsSnapshot, diagnosticsSummary, onDiagnosticsChange, type Diagnostics } from "./diagnostics";
 import { formatDuration, MAX_RECORDING_SECONDS, recordingSupported, startRecording, type RecordingHandle, type RecordingKind } from "./recorder";
+import { requestHostRecording } from "./recorder-host";
 
 // The first four of the backend's Tag vocabulary (comments/schemas.py's Tag literal) -
 // the same four the design's "Tag this as" row offers. Single-select with the first one
@@ -619,10 +620,23 @@ export function openComposer(
     button.disabled = true;
     statusEl.textContent = kind === "screen" ? "Choose a tab, window or screen to record…" : "Allow microphone access to record…";
     let handle: RecordingHandle;
+    // Set when the dashboard around this frame does the recording (TDR-0257).
+    let hosted = false;
+    let hostProblem = "";
     try {
-      // Screen recordings also ask for the microphone so the reviewer can talk it
-      // through; declining that prompt still records the screen.
-      handle = await startRecording(kind, true);
+      const host = window.parent !== window ? await requestHostRecording(kind) : null;
+      if (host) {
+        hosted = true;
+        const done = host.done.catch((error: Error) => {
+          hostProblem = error.message;
+          return null;
+        });
+        handle = { done, stop: host.cancel, cancel: host.cancel, elapsedSeconds: () => 0 };
+      } else {
+        // Screen recordings also ask for the microphone so the reviewer can talk it
+        // through; declining that prompt still records the screen.
+        handle = await startRecording(kind, true);
+      }
     } catch (error) {
       for (const other of recordButtons) other.disabled = false;
       if (!closed) statusEl.textContent = error instanceof Error ? error.message : "Recording could not start.";
@@ -632,9 +646,11 @@ export function openComposer(
     button.disabled = false;
     button.classList.add("bl-is-recording");
     button.querySelector("svg")!.outerHTML = svg(STOP_ICON, 1.8, 14);
-    const tick = () => { label.textContent = `Stop · ${formatDuration(handle.elapsedSeconds())} / ${formatDuration(MAX_RECORDING_SECONDS)}`; };
+    const tick = () => { label.textContent = hosted ? "Cancel recording" : `Stop · ${formatDuration(handle.elapsedSeconds())} / ${formatDuration(MAX_RECORDING_SECONDS)}`; };
     tick();
-    statusEl.textContent = kind === "screen" ? "Recording your screen. Press Stop when you're done." : "Recording a voice note. Press Stop when you're done.";
+    statusEl.textContent = hosted
+      ? "Use the recording bar above the preview to start and stop."
+      : kind === "screen" ? "Recording your screen. Press Stop when you're done." : "Recording a voice note. Press Stop when you're done.";
     recording = { handle, button, timer: window.setInterval(tick, 500) };
     const file = await handle.done;
     if (recording?.handle === handle) { window.clearInterval(recording.timer); recording = null; }
@@ -647,7 +663,7 @@ export function openComposer(
       statusEl.textContent = "Recording added. It uploads now and is attached when you post.";
       attachments.addFiles([file]);
     } else {
-      statusEl.textContent = "Nothing was recorded.";
+      statusEl.textContent = hostProblem || "Nothing was recorded.";
     }
   }
   for (const button of recordButtons) button.addEventListener("click", () => void toggleRecording(button));

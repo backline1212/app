@@ -1,10 +1,22 @@
+import { useState } from "react";
+
 import type { Provider } from "../providers";
 
-/** A provider's logo, or its initial on the brand color when there's no logo asset. */
+/** A provider's logo on a white tile (so dark logos stay visible in the dark theme), or
+ * its initial on the brand colour when there is no image to show. */
 export function ProviderMark({ provider, size = 28 }: { provider: Provider; size?: number }) {
-  if (provider.logo) {
+  // Bundled logos only: fetching a provider's icon from a public icon service at
+  // runtime would send every dashboard viewer's IP to that service (and break when
+  // it's blocked). Providers without a bundled logo get their initial on the brand
+  // colour - the same tile the load-failure path already shows.
+  const src = provider.logo;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  if (src && failedSrc !== src) {
     return (
-      <img src={provider.logo} alt="" width={size} height={size} className="bl-int-logo" style={{ width: size, height: size }} />
+      <span className="bl-int-mark" style={{ width: size, height: size }}>
+        <img src={src} alt="" className="bl-int-logo" referrerPolicy="no-referrer" onError={() => setFailedSrc(src)} />
+      </span>
     );
   }
   return (

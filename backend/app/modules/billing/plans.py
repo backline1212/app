@@ -41,7 +41,7 @@ PLANS: dict[str, dict[str, Any]] = {
         "features": [
             _feature("2 active projects"),
             _feature("2 team members"),
-            _feature("20 AI review credits / month"),
+            _feature("Backline AI with your own assistant"),
             _feature("Unlimited guest & client reviewers"),
             _feature("Live site, proxy & extension review"),
             _feature("Screen & voice recording on comments"),
@@ -70,7 +70,6 @@ PLANS: dict[str, dict[str, Any]] = {
             _feature("Everything in Free Starter, plus:"),
             _feature("5 active projects"),
             _feature("5 team members"),
-            _feature("200 AI review credits / month"),
             _feature("20 GB storage"),
         ],
     },
@@ -92,7 +91,6 @@ PLANS: dict[str, dict[str, Any]] = {
             _feature("Everything in Solo Pro, plus:"),
             _feature("20 active projects"),
             _feature("15 team members"),
-            _feature("1,000 AI review credits / month (BugHunt AI)"),
             _feature("Custom client branding & review domains"),
             _feature("100 GB storage"),
         ],
@@ -115,7 +113,6 @@ PLANS: dict[str, dict[str, Any]] = {
             _feature("Everything in Team Standard, plus:"),
             _feature("Unlimited projects"),
             _feature("100 team members"),
-            _feature("10,000 AI review credits / month"),
             _feature("Support arrangements by agreement"),
             _feature("1,000 GB storage"),
             _feature("White-label client portals"),
@@ -169,9 +166,7 @@ COMPARISON_CATEGORIES: list[dict[str, Any]] = [
     {
         "category": "AI & Security",
         "rows": [
-            _row("AI review credits / month", "20", "200", "1,000", "10,000"),
-            _all("Thread summaries & suggested replies"),
-            _all("BugHunt AI project analysis"),
+            _all("Backline AI with your own assistant"),
             _row("Custom client branding & review domains", _NO, _NO, _YES, _YES),
             _row("White-label client portals", _NO, _NO, _NO, _YES),
             _row("Support", "Community", "Email", "Priority email", "By agreement"),

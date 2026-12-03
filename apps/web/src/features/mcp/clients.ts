@@ -194,6 +194,7 @@ export const MCP_TOOLS: McpToolInfo[] = [
   { name: "list_tickets", write: false, description: "Open tickets, highest priority first; filter by project, status, priority, assignee or text." },
   { name: "list_project_deployments", write: false, description: "Recent deploys for a project and whether their versions were captured." },
   { name: "get_ticket", write: false, description: "The full thread, page URL, pinned element, screenshot and tracker links for “#12”." },
+  { name: "get_ticket_screenshot", write: false, description: "The picture captured with a ticket, and where the reviewer's pin is." },
   { name: "generate_implementation_prompt", write: false, description: "A ready-to-work brief for fixing one ticket." },
   { name: "reply_to_ticket", write: true, description: "Post a reply - team-only by default, client-visible on request." },
   { name: "update_ticket", write: true, description: "Change status (e.g. in review, resolved) or priority." },

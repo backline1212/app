@@ -7,8 +7,8 @@ import { clearStoredGuestSession, ensureGuestSession, requestDashboardCanvasSess
 import { showSessionNotice } from "./session-notice";
 import { registerCurrentPage, realPageUrl, capturePageVersion } from "./page-registration";
 import { wireRealtimeUpdates } from "./realtime";
-import { captureScreenshot } from "./screenshot";
-import { markerOf, pinBox, withMarker } from "./capture-marker";
+import { captureScreenshot, useCaptureEngine } from "./screenshot";
+import { markerOf, pinBox, startEarly, withMarker } from "./capture-marker";
 import { createThreadManager } from "./thread-manager";
 import { ownCommentHandlers } from "./own-comments";
 import type { BacklineConfig, CommentRecord } from "./types";
@@ -61,6 +61,7 @@ async function init(config: BacklineConfig): Promise<void> {
   // Start collecting console/network failures straight away so they are available to
   // "Attach console & network errors" in the composer. Kept in memory only.
   installDiagnosticsCapture({ ignoreUrlPrefix: config.apiBaseUrl });
+  useCaptureEngine(`${config.apiBaseUrl}/widget/capture.js`);
   // A reply/resolved email's link opens the reviewer's own thread (TDR-0240). Taken off
   // the address before the page is registered, so it never becomes part of the page URL.
   const focusCommentId = takeFocusCommentFromUrl();
@@ -551,7 +552,7 @@ async function init(config: BacklineConfig): Promise<void> {
     const submission = createCommentSubmission(api, commentPageId, registeredDocumentUrl);
 
     // The screenshot remembers where this pin was when it was taken (TDR-0197).
-    const shot = withMarker(captureScreenshot, () => pinBox(pin));
+    const shot = startEarly(withMarker(captureScreenshot, () => pinBox(pin)));
     const controls = openComposer(
       shadow,
       x,

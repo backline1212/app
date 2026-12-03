@@ -7,6 +7,7 @@ import { useAuth } from "./AuthContext";
 import { rememberReturnPath, takeReturnPath } from "../../lib/return-path";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { getAuthCapabilities, startGoogleSignIn, updateProfile } from "./api";
+import { SignInDemo } from "./SignInDemo";
 import { qk } from "../../lib/query-keys";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { ApiError } from "../../lib/api-client";
@@ -37,6 +38,33 @@ function passwordScore(value: string): number {
   if (/\d/.test(value)) score += 1;
   if (/[^\w\s]/.test(value)) score += 1;
   return score;
+}
+
+/** The meter under a new password, with the four things it counts. Only the length is
+ * required; the rest make the password stronger. */
+function PasswordStrength({ id, value }: { id: string; value: string }) {
+  const score = passwordScore(value);
+  const checks = [
+    { label: `${PASSWORD_MIN_LENGTH}+ characters`, met: value.length >= PASSWORD_MIN_LENGTH },
+    { label: "Upper and lower case", met: /[a-z]/.test(value) && /[A-Z]/.test(value) },
+    { label: "Number", met: /\d/.test(value) },
+    { label: "Symbol", met: /[^\w\s]/.test(value) },
+  ];
+  return (
+    <div className={`lg-bar s${score}`} id={id}>
+      <div className="lg-bar-top">
+        <span className="lg-bar-track" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span className="lg-bar-word" role="status" aria-live="polite">{value ? STRENGTH_LABELS[score] : "Strength"}</span>
+      </div>
+      <ul>
+        {checks.map((check) => (
+          <li key={check.label} className={check.met ? "is-met" : undefined}>
+            {check.label}<span className="sr-only">{check.met ? ": done" : ": not yet"}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export function LoginPage() {
@@ -248,7 +276,7 @@ function SignInPage() {
       return;
     }
     if (!acknowledgedPrivacy) {
-      setError("Review the privacy notice to create an account.");
+      setError("Agree to the Privacy Notice to create an account.");
       return;
     }
     if (!beginAuth()) return;
@@ -472,10 +500,7 @@ function SignInPage() {
                       placeholder="Your password"
                     />
                     {capsOn && (
-                      <span className="lg-caps" aria-hidden="true">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 3l7 7h-4v8h-6v-8H5z"/></svg>
-                        CAPS LOCK
-                      </span>
+                      <span className="lg-caps" title="Caps Lock is on" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4l7 7h-4v5H9v-5H5zM9 20h6"/></svg></span>
                     )}
                     <button
                       type="button"
@@ -576,10 +601,7 @@ function SignInPage() {
                       placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
                     />
                     {capsOn && (
-                      <span className="lg-caps" aria-hidden="true">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 3l7 7h-4v8h-6v-8H5z"/></svg>
-                        CAPS LOCK
-                      </span>
+                      <span className="lg-caps" title="Caps Lock is on" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4l7 7h-4v5H9v-5H5zM9 20h6"/></svg></span>
                     )}
                     <button
                       type="button"
@@ -591,10 +613,7 @@ function SignInPage() {
                       {showPassword ? "HIDE" : "SHOW"}
                     </button>
                   </span>
-                  <div className={`lg-bar s${passwordScore(password)}`} id="lgBar" role="status" aria-live="polite">
-                    <i /><i /><i /><i />
-                    <span>{password ? STRENGTH_LABELS[passwordScore(password)] : "Strength"}</span>
-                  </div>
+                  <PasswordStrength id="lgBar" value={password} />
                 </div>
 
                 <label className="lg-check">
@@ -605,7 +624,7 @@ function SignInPage() {
                     checked={acknowledgedPrivacy}
                     onChange={(event) => setAcknowledgedPrivacy(event.target.checked)}
                   />
-                  <span>I have read the <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a>.</span>
+                  <span>I agree to the processing of my personal data as described in the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Notice</a>.</span>
                 </label>
                 {error && (
                   <p id={errorId} role="alert" className="lg-err">
@@ -774,10 +793,7 @@ function SignInPage() {
                       placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
                     />
                     {capsOn && (
-                      <span className="lg-caps" aria-hidden="true">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 3l7 7h-4v8h-6v-8H5z"/></svg>
-                        CAPS LOCK
-                      </span>
+                      <span className="lg-caps" title="Caps Lock is on" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4l7 7h-4v5H9v-5H5zM9 20h6"/></svg></span>
                     )}
                     <button
                       type="button"
@@ -789,10 +805,7 @@ function SignInPage() {
                       {showPassword ? "HIDE" : "SHOW"}
                     </button>
                   </span>
-                  <div className={`lg-bar s${passwordScore(newPassword)}`} id="lgNewPwBar" role="status" aria-live="polite">
-                    <i /><i /><i /><i />
-                    <span>{newPassword ? STRENGTH_LABELS[passwordScore(newPassword)] : "Strength"}</span>
-                  </div>
+                  <PasswordStrength id="lgNewPwBar" value={newPassword} />
                 </div>
                 {error && (
                   <p id={errorId} role="alert" className="lg-err">
@@ -819,38 +832,17 @@ function SignInPage() {
         </div>
       </section>
 
-      <section className="lg-stage" aria-hidden="true">
-        <div className="lg-pitch">
-          <h2>Your client points at the thing. You get a ticket.</h2>
+      <section className="sid-stage" aria-label="Product preview">
+        <div className="sid-pitch">
+          <h2>Your client points at the thing.<br />You get a ticket.</h2>
           <p>Comments land on the page itself, pinned to the element they are about, with the
             browser and screen size already captured.</p>
-
-          <div className="lg-demo">
-            <div className="lg-demo-bar"><i /><i /><i /><span>staging.yourclient.com/pricing</span></div>
-            <div className="lg-page">
-              <div className="lg-sel" />
-              <span className="lg-ln h" />
-              <span className="lg-ln h2" />
-              <span className="lg-ln" style={{ width: '88%', marginTop: '16px' }} />
-              <span className="lg-ln" style={{ width: '74%' }} />
-              <span className="lg-ln" style={{ width: '52%' }} />
-              <span className="lg-cta" />
-              <span className="lg-pin" style={{ background: 'var(--mint)', top: '26px', left: '60%' }}>1</span>
-              <span className="lg-pin" style={{ background: 'var(--amber)', top: '118px', left: '14%' }}>2</span>
-              <span className="lg-pin" style={{ background: 'var(--badge-blue)', color: 'var(--bl-invert-fg)', top: '162px', left: '76%' }}>3</span>
-              <div className="lg-note">
-                <div className="lg-note-top"><span className="lg-note-av">RK</span><b>Ravi Kulkarni</b><em>18m</em></div>
-                <p>The toggle still says annual after I switch to monthly.</p>
-                <div><span className="lg-chip on"><span className="d" />In progress</span><span className="lg-chip">Bug</span></div>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg-facts">
-            <div className="lg-fact"><b>No account</b><span>FOR REVIEWERS</span></div>
-            <div className="lg-fact"><b>No extension</b><span>TO INSTALL</span></div>
-            <div className="lg-fact"><b>Every device</b><span>CAPTURED</span></div>
-          </div>
+          <SignInDemo />
+          <ul className="sid-facts">
+            <li><b>No account</b><span>FOR REVIEWERS</span></li>
+            <li><b>No extension</b><span>TO INSTALL</span></li>
+            <li><b>Every device</b><span>CAPTURED</span></li>
+          </ul>
         </div>
       </section>
     </div>

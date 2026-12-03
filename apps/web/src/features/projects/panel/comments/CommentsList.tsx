@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
 import type { CommentOut } from "../../../board/api";
 import type { PageOut } from "../../../pages/api";
 import { CommentRow } from "./CommentRow";
+import { commentLanes, type CommentGrouping } from "./lanes";
+import { STATUS_META } from "./types";
 import type { MemberOut } from "../../../workspaces/api";
-import { reviewPageLabel } from "../../../../lib/review-page-path";
+import { pageLabel } from "./lanes";
 
 export interface CommentsListProps {
   isLoading: boolean;
@@ -11,22 +14,18 @@ export interface CommentsListProps {
   allThreads: CommentOut[];
   filteredThreads: CommentOut[];
   sortedThreads: CommentOut[];
-  displayMode: "comfortable" | "compact";
-  groupBy: "none" | "page";
+  groupBy: CommentGrouping;
+  /** Which lanes are folded, by status or page id. */
+  folded: ReadonlySet<string>;
+  onToggleLane: (lane: string) => void;
   projectId: string;
   pages: PageOut[];
   members: MemberOut[];
   replyCountByCommentId: Map<string, number>;
   onNavigate: (commentId: string) => void;
-  onOpenThread: (commentId: string) => void;
   /** Resets every list filter - offered when nothing matches them. */
   onClearFilters?: () => void;
   selectedCommentId?: string | null;
-}
-
-function pageLabel(pages: PageOut[], pageId: string): string {
-  const page = pages.find((p) => p.id === pageId);
-  return page ? reviewPageLabel(page) : "Untitled page";
 }
 
 export function CommentsList({
@@ -36,20 +35,20 @@ export function CommentsList({
   allThreads,
   filteredThreads,
   sortedThreads,
-  displayMode,
   groupBy,
+  folded,
+  onToggleLane,
   projectId,
   pages,
   members,
   replyCountByCommentId,
   onNavigate,
-  onOpenThread,
   onClearFilters,
   selectedCommentId,
 }: CommentsListProps) {
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-2" role="status" aria-label="Loading comments">
+      <div className="flex flex-col gap-2 p-3" role="status" aria-label="Loading comments">
         {[0, 1, 2].map((i) => (
           <div key={i} className="bl-skeleton" style={{ height: 84, borderRadius: 3 }} />
         ))}
@@ -91,44 +90,42 @@ export function CommentsList({
     );
   }
 
-  function renderRow(comment: CommentOut) {
-    return (
-      <CommentRow
-        key={comment.id}
-        comment={comment}
-        projectId={projectId}
-        replyCount={replyCountByCommentId.get(comment.id) ?? 0}
-        members={members}
-        onNavigate={onNavigate}
-        onOpenThread={onOpenThread}
-        compact={displayMode === "compact"}
-        selected={comment.id === selectedCommentId}
-      />
-    );
-  }
-
-  if (groupBy === "none") {
-    return <div className={`flex flex-col ${displayMode === "compact" ? "gap-1" : "gap-2"}`}>{sortedThreads.map(renderRow)}</div>;
-  }
-
-  const groups = new Map<string, CommentOut[]>();
-  for (const comment of sortedThreads) {
-    const list = groups.get(comment.page_id) ?? [];
-    list.push(comment);
-    groups.set(comment.page_id, list);
-  }
+  const lanes = commentLanes(sortedThreads, groupBy, pages);
+  // Filtering is asking to see what matches, so nothing stays folded away.
+  const narrowed = filteredThreads.length !== allThreads.length;
 
   return (
-    <div className="flex flex-col">
-      {Array.from(groups.entries()).map(([pageId, comments]) => (
-        <div key={pageId} className="mb-4">
-          <h3 className="bl-group-title">
-            {pageLabel(pages, pageId)}
-            <span>{comments.length}</span>
-          </h3>
-          <div className={`flex flex-col ${displayMode === "compact" ? "gap-1" : "gap-2"}`}>{comments.map(renderRow)}</div>
-        </div>
-      ))}
+    <div className="bl-cm-lanes">
+      {lanes.map((lane) => {
+        const holdsSelected = lane.comments.some((c) => c.id === selectedCommentId);
+        const open = narrowed || holdsSelected || !folded.has(lane.id);
+        return (
+          <section key={lane.id} className={`bl-cm-lane${open ? " is-open" : ""}`} style={lane.color ? ({ "--c": lane.color } as CSSProperties) : undefined} aria-label={`${lane.title} (${lane.comments.length})`}>
+            <button type="button" className="bl-cm-head" aria-expanded={open} onClick={() => onToggleLane(lane.id)}>
+              <svg className="bl-cm-chev" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+              {lane.color && <i className="bl-status-dot" />}
+              <span>{lane.title}</span>
+              <b>{lane.comments.length}</b>
+            </button>
+            {open && (
+              <ul className="bl-cm-rows">
+                {lane.comments.map((comment) => (
+                  <CommentRow
+                    key={comment.id}
+                    comment={comment}
+                    projectId={projectId}
+                    replyCount={replyCountByCommentId.get(comment.id) ?? 0}
+                    members={members}
+                    context={groupBy === "page" ? STATUS_META[comment.status].label : pageLabel(pages, comment.page_id)}
+                    onNavigate={onNavigate}
+                    selected={comment.id === selectedCommentId}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

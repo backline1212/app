@@ -1,0 +1,31 @@
+/* ── Second round of the 28 November design review (TDR-0251) ─────────── */
+
+/* Setup list: a tick drawn about the circle's own centre. */
+.bl-setup-ring[data-status="done"]{background:#0A6B4B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 11.5L10 16 18.5 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
+.bl-setup-ring[data-status="done"]::after{content:none}
+
+/* Integrations: tabs and search on one line, without a box around them. */
+.bl-int-bar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:0 24px;margin-bottom:28px;border-bottom:1px solid var(--line)}
+.bl-int-bar .bl-ptabs{margin:0;border-bottom:0}
+.bl-int-bar .bl-ptabs button{padding:16px 0 15px}
+.bl-int-find{display:flex;width:300px;height:40px;align-items:center;gap:10px;margin-bottom:6px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bl-surface);color:var(--ink-3);transition:border-color .15s,box-shadow .15s}
+.bl-int-find:focus-within{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);color:var(--ink)}
+.bl-int-find svg{flex:none}
+.bl-int-find input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:13.5px}
+@media (max-width:640px){.bl-int-find{order:-1;width:100%;margin-bottom:4px}.bl-int-bar .bl-ptabs{max-width:100%;gap:20px}}
+
+/* Integration cards: the provider's own colour at full strength behind its logo. */
+.bl-int-tile .bl-int-tile-head{position:relative;isolation:isolate;height:136px;justify-content:center;overflow:hidden;background:var(--brand)}
+.bl-int-tile-head::before,.bl-int-tile-head::after{content:"";position:absolute;z-index:-1;border-radius:50%;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.bl-int-tile-head::before{top:50%;left:50%;width:190px;height:190px;margin:-95px 0 0 -95px;border:26px solid rgba(255,255,255,.09)}
+.bl-int-tile-head::after{top:50%;left:50%;width:330px;height:330px;margin:-165px 0 0 -165px;border:30px solid rgba(255,255,255,.06)}
+.bl-int-tile .bl-int-tile-head .bl-int-mark{border:0;box-shadow:0 12px 26px rgba(0,0,0,.28)}
+.bl-int-tile .bl-int-state{position:absolute;top:12px;right:12px;border:0;background:#fff;color:#0B0B0B}
+.bl-int-tile:not(.is-open):hover .bl-int-tile-head{background:var(--brand)}
+.bl-int-tile:not(.is-open):hover .bl-int-tile-head::before{transform:scale(1.18)}
+.bl-int-tile:not(.is-open):hover .bl-int-tile-head::after{transform:scale(1.1)}
+.bl-int-tile:not(.is-open):hover .bl-int-connect{border-color:var(--ink);background:var(--ink)}
+.bl-int-tile.is-open .bl-int-tile-head{height:104px;justify-content:flex-start}
+.bl-int-tile.is-open .bl-int-tile-head::before,.bl-int-tile.is-open .bl-int-tile-head::after{left:46px}
+/* A near-black brand needs an edge to stay distinct from a dark page. */
+:root.dark .bl-int-tile .bl-int-tile-head{box-shadow:inset 0 -1px 0 rgba(255,255,255,.14)}

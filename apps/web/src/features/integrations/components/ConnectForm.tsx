@@ -5,6 +5,7 @@ import * as integrationsApi from "../api";
 import type { IntegrationOut, OAuthAppOut } from "../api";
 import { startOAuth } from "../oauth-state";
 import { DEFAULT_TOGGLES, type NotifyToggles, type Provider } from "../providers";
+import { ConnectPreview } from "./ConnectPreview";
 import { NotifySwitches } from "./NotifySwitches";
 
 interface ConnectFormProps {
@@ -40,12 +41,13 @@ export function ConnectForm({ provider, workspace, oauthApp, onConnected, onCanc
 
   return (
     <form className="bl-int-form" onSubmit={submit}>
+      <div className="bl-int-form-main">
       <ol className="bl-int-steps">
         {provider.steps.map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <a className="bl-text-link" href={provider.helpUrl} target="_blank" rel="noreferrer">
+      <a className="bl-int-help" href={provider.helpUrl} target="_blank" rel="noreferrer">
         {provider.helpLabel} ↗
       </a>
 
@@ -95,12 +97,14 @@ export function ConnectForm({ provider, workspace, oauthApp, onConnected, onCanc
         <button type="button" className="bl-quiet" onClick={onCancel} disabled={connect.isPending}>
           Cancel
         </button>
-        <span className="bl-mono">
+        <span className="bl-int-assure">
           {provider.kind === "notifier"
             ? "Backline sends a test message to confirm it works."
             : "Backline checks the credentials before saving them, encrypted."}
         </span>
       </div>
+      </div>
+      <ConnectPreview provider={provider} />
     </form>
   );
 }
