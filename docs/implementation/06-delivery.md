@@ -5576,3 +5576,19 @@ database migration, or production deployment is claimed.
   removed. `EXTENSION_VERSION` bumped to 0.5.17.
 - Operator: in the CWS Privacy practices tab, add the `scripting` justification from the
   handoff doc before resubmitting; keep storage/host/data answers.
+
+# 2026-12-03: Extension 0.5.17 follow-up - actual rejection reasons + reviewer path
+
+- The real CWS emails: 0.5.14 and 0.5.15 were `scripting` "requested but not used"
+  (Purple Potassium); 0.5.16 was "Minimum Functionality / not providing promised
+  functionality" (Yellow Magnesium) plus `storage` "unused" - the signature of an
+  automated/cold reviewer who installs the extension but never runs the external
+  "Open with extension" flow, so no code executes and permissions look unused.
+- 0.5.17 verified against all three: `scripting` and `storage` are called at
+  statically-reachable sites in background.js (7x storage, scripting + captureVisibleTab),
+  the ZIP contains every manifest-referenced file at its expected path, and the service
+  worker has no unbundled imports. Real-Chrome proof of function: the standalone popup
+  path (paste key -> Add comment -> click -> Post) saved a real comment WITH a screenshot
+  on the project, exercising storage + scripting + captureVisibleTab end to end.
+- Updated the handoff doc's reviewer instructions to lead with that one-minute in-popup
+  path (no dashboard navigation), which is what a cold reviewer can actually run.
