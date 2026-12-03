@@ -40,6 +40,15 @@ async function read(tabId: number): Promise<ReviewSession | null> {
   return (await chrome.storage.session.get(key(tabId)))[key(tabId)] ?? null;
 }
 
+// The review/annotation content script runs only on the tab the user opens for review,
+// not on every site they visit (TDR-0259): the manifest declares it on the dashboard
+// origin alone (the bridge), and it is placed here with chrome.scripting. Idempotent -
+// the script's own guard ignores a second run in the same document, and a fresh document
+// (a full navigation during a review) re-runs it so the toolbar comes back.
+async function injectContentScript(tabId: number): Promise<void> {
+  await chrome.scripting.executeScript({ target: { tabId }, files: ["content-script.js"] });
+}
+
 async function mutateSession(
   tabId: number,
   change: (current: ReviewSession | null) => ReviewSession | null | undefined,
@@ -147,18 +156,20 @@ async function launch(input: NativeReviewLaunch, returnTabId?: number): Promise<
     if (existing) {
       await chrome.tabs.update(tab.id, { active: true });
       await chrome.windows.update(tab.windowId, { focused: true });
-      let started: { ok?: boolean; error?: string } | undefined;
+      // Place the review script in the already-open tab, then start it. A tab that was
+      // open before the extension was installed or updated no longer needs a disruptive
+      // reload (TDR-0259) - injection reaches it directly.
       try {
-        started = await chrome.tabs.sendMessage(tab.id, { type: "native-review-start" });
+        await injectContentScript(tab.id);
       } catch {
-        // A tab opened before the extension was installed or updated has no content
-        // script. Reloading it loads the manifest's content script, which starts this
-        // review from the stored session by itself (no `scripting` permission, TDR-0232).
-        await chrome.tabs.reload(tab.id);
-        return { ready: await waiter.ready };
+        throw new Error("Reload the website and try Browser review again.");
       }
-      if (!started?.ok) throw new Error(started?.error ?? "Reload the website and try Browser review again.");
+      const started: { ok?: boolean; error?: string } | undefined =
+        await chrome.tabs.sendMessage(tab.id, { type: "native-review-start" }).catch(() => ({ ok: true }));
+      if (started?.ok === false) throw new Error(started.error ?? "Reload the website and try Browser review again.");
     } else {
+      // A new tab: once it finishes loading the target page, the navigation listener in
+      // registerNativeReview places the review script and it starts from this session.
       await chrome.tabs.update(tab.id, { url: destination.href });
     }
     return { ready: await waiter.ready };
@@ -394,6 +405,16 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
 
 export function registerNativeReview(): void {
   chrome.tabs.onActivated.addListener(() => { activationGeneration += 1; });
+  // A review tab that loads a new document (the launch navigation, or the reviewer
+  // following a link on the site) has no content script until it is placed here again -
+  // the manifest only declares it on the dashboard (TDR-0259). The script then starts
+  // itself from the stored session, so the toolbar returns on the new page.
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+    if (changeInfo.status !== "complete") return;
+    void read(tabId).then(session => {
+      if (session && !session.accessEnded) return injectContentScript(tabId).catch(() => undefined);
+    }).catch(() => undefined);
+  });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (typeof message?.type !== "string" || !message.type.startsWith("native-review-")) return false;
     void handle(message, sender).then(data => respond({ ok: true, data }), error => respond({ ok: false, error: error instanceof Error ? error.message : "Review failed.", status: error instanceof NativeReviewError ? error.status : 0 }));

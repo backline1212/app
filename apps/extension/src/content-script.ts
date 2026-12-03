@@ -371,8 +371,7 @@ function clearContext(): void {
 
 // The page-diagnostics script (packaged main-world.js) runs in the page's own world so it
 // can see its console and network errors. It is added as a <script> from the extension's
-// package - a web-accessible resource - only once a review starts in this tab, which
-// needs no `scripting` permission (TDR-0232).
+// package - a web-accessible resource - only once a review starts in this tab (TDR-0232).
 let diagnosticsInjected = false;
 function injectDiagnostics(): void {
   if (diagnosticsInjected || window.top !== window) return;

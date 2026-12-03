@@ -5559,3 +5559,20 @@ database migration, or production deployment is claimed.
   (bundled logo or initial tile only); tickets accept the "urgent" sort in URLs;
   Clients page regained an Archived view with restore/archive (a moved project can
   auto-archive its client in the source workspace, TDR-0248).
+
+# 2026-12-03: Extension 0.5.17 - on-demand injection (TDR-0259)
+
+- Fixes the repeated Chrome Web Store rejections' root cause: the content script no longer
+  matches `<all_urls>`. The manifest declares it on the dashboard origin only (the bridge);
+  the review toolbar is injected with `chrome.scripting` into the tab the user opens for
+  review (re-injected on navigation via `chrome.tabs.onUpdated`) and into the active tab
+  from the popup. Permissions: `storage`, `scripting`, host `<all_urls>`.
+- Verified in real Chromium (persistent context, `--load-extension`, Xvfb) against a local
+  stack: a site opened without a review gets no content script/toolbar (0 roots); "Open
+  with extension" returns `ready:true` and shows the toolbar; reload re-injects it; Comment
+  mode opens the composer. Extension lint/typecheck; web lint/typecheck/build.
+- Package `apps/web/public/backline-extension-0.5.17.zip` (70069 bytes, SHA-256
+  3b550e86b99a1369cce968c22e6bcbce24291ec510655aedd94417a16abd2f41); 0.5.15/0.5.16 ZIPs
+  removed. `EXTENSION_VERSION` bumped to 0.5.17.
+- Operator: in the CWS Privacy practices tab, add the `scripting` justification from the
+  handoff doc before resubmitting; keep storage/host/data answers.

@@ -170,24 +170,20 @@ async function handleActivate(mode: AnnotationMode): Promise<void> {
     activateStatus.textContent = "Could not find the current tab.";
     return;
   }
+  // Place the review script in this tab on demand - it is not injected into every site
+  // the user visits, only the one they choose to comment on here (TDR-0259).
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content-script.js"] });
+  } catch {
+    // chrome://, the Chrome Web Store and other restricted pages refuse injection.
+    activateStatus.textContent = "Backline can't run on this page. Open the website you want to review.";
+    return;
+  }
   let reply: { ok?: boolean; error?: string } | undefined;
   try {
     reply = await chrome.tabs.sendMessage(tab.id, { type: "activate-annotation", mode });
   } catch {
-    // No content script: chrome:// and Web Store pages never get one, and a tab that was
-    // already open when the extension was installed or updated needs a reload first.
-    const url = tab.url ?? "";
-    if (/^https?:/i.test(url)) {
-      activateStatus.textContent = "Reload this page to use Backline on it, then try again. ";
-      const reload = document.createElement("button");
-      reload.type = "button";
-      reload.className = "secondary";
-      reload.textContent = "Reload page";
-      reload.onclick = () => { void chrome.tabs.reload(tab.id!); window.close(); };
-      activateStatus.appendChild(reload);
-    } else {
-      activateStatus.textContent = "Backline can't run on this page. Open the website you want to review.";
-    }
+    activateStatus.textContent = "Reload this page and try again.";
     return;
   }
   // The page answers with its own error (read-only access, plan limit, offline...);

@@ -69,7 +69,17 @@ await esbuild.build({
   define,
 });
 
-fs.copyFileSync(path.join(rootDir, "manifest.json"), path.join(distDir, "manifest.json"));
+// The only statically-declared content script is the bridge on Backline's own dashboard
+// (installDashboardBridge) - the review/annotation script is injected on demand with
+// chrome.scripting into the tab the user actually opens for review (TDR-0259). The
+// dashboard origin is baked in like the API/dashboard URLs above, so a local-stack build
+// points the bridge at the local dashboard instead of production.
+const dashboardOrigin = new URL(
+  process.env.BACKLINE_DASHBOARD_BASE_URL ?? "https://backline-qa.vercel.app",
+).origin;
+const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, "manifest.json"), "utf8"));
+manifest.content_scripts[0].matches = [`${dashboardOrigin}/*`];
+fs.writeFileSync(path.join(distDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 fs.copyFileSync(path.join(rootDir, "src/popup.html"), path.join(distDir, "popup.html"));
 fs.cpSync(path.join(rootDir, "icons"), path.join(distDir, "icons"), { recursive: true });
 
